@@ -277,15 +277,15 @@ export class StickyNotesSettingsTab extends PluginSettingTab {
 		new Setting(this.containerEl)
 			.setName("Default transparency")
 			.setDesc(
-				"Starting opacity for new sticky notes (30%–100%). Same control as the Transparency slider on the note.",
+				"Starting transparency for new sticky notes (0%–70%). Higher values make the note more transparent.",
 			)
 			.addSlider((slider) =>
 				slider
-					.setLimits(30, 100, 5)
-					.setValue(Math.round(this.settings.defaultOpacity * 100))
+					.setLimits(0, 70, 5)
+					.setValue(100 - Math.round(this.settings.defaultOpacity * 100))
 					.onChange((value) => {
 						void this.settingService.updateSettings({
-							defaultOpacity: value / 100,
+							defaultOpacity: (100 - value) / 100,
 						});
 					}),
 			);

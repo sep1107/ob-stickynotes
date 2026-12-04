@@ -1,6 +1,6 @@
 {
-	"name": "simple-sticky-notes",
-	"version": "1.0.7",
+	"name": "ob-stickynotes",
+	"version": "1.0.8",
 	"description": "Open floating sticky-note popups with pin, colors, and workspace restore.",
 	"main": "main.js",
 	"scripts": {
@@ -22,7 +22,7 @@
 	"license": "AGPL-3.0-only",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/rephila/simple-sticky-notes.git"
+		"url": "https://github.com/sep1107/ob-stickynotes.git"
 	},
 	"funding": [
 		{

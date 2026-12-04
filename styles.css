@@ -1198,3 +1198,25 @@ html.sticky-note-window.sticky-note-window #editingToolbarModalBar button:hover,
 html.sticky-note-window.sticky-note-window #editingToolbarPopoverBar button:hover {
     background-color: color-mix(in srgb, var(--note-text-color, #1a1a1a) 15%, transparent);
 }
+
+/* Draw the translucent paper once. Keep text and controls on opaque foreground layers. */
+html.sticky-note-window[style*="--sticky-paper-opacity"],
+html.sticky-note-window[style*="--sticky-paper-opacity"] body,
+html.sticky-note-window[style*="--sticky-paper-opacity"] .sticky-note :is(
+    .workspace, .workspace-split, .workspace-tabs, .workspace-tab-container,
+    .workspace-leaf, .workspace-leaf-content, .view-content, .view-header,
+    .markdown-source-view, .markdown-preview-view, .markdown-preview-sizer,
+    .markdown-preview-section, .markdown-preview-pusher, .empty-state,
+    .empty-state-container, .empty-state-title, .empty-state-description,
+    .cm-editor, .cm-scroller, .cm-gutters
+) {
+    background-color: transparent !important;
+}
+
+html.sticky-note-window[style*="--sticky-paper-opacity"] .app-container.sticky-note {
+    background-color: color-mix(in srgb, var(--note-light-color, white) var(--sticky-paper-opacity), transparent) !important;
+}
+
+html.sticky-note-window .livesync-status {
+    display: none !important;
+}

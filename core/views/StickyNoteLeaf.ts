@@ -503,17 +503,7 @@ export class StickyNoteLeaf {
 		this.setupWindowFocusBehavior();
 		this.focusStickyWindow();
 
-		if (this.mainWindow) {
-			try {
-				this.mainWindow.setBackgroundColor(
-					this.toElectronColor(this.color.lightColor),
-				);
-			} catch (error) {
-				LoggingService.warn(
-					`Sticky note ${this.title} could not set window background: ${String(error)}`,
-				);
-			}
-		}
+		this.applyWindowOpacity();
 
 		if (this.view instanceof MarkdownView) {
 			this.viewModeAction("preview");
@@ -806,6 +796,12 @@ export class StickyNoteLeaf {
 	private applyWindowOpacity() {
 		if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
 		try {
+			if (process.platform === "darwin") {
+				this.mainWindow.setOpacity(1);
+				this.mainWindow.setBackgroundColor("#00000000");
+				this.document.documentElement.style.setProperty("--sticky-paper-opacity", `${this.opacity * 100}%`);
+				return;
+			}
 			this.mainWindow.setOpacity(this.opacity);
 			this.mainWindow.setBackgroundColor(this.toElectronColor(this.color.lightColor));
 		} catch (error) {

@@ -197,7 +197,7 @@ export default class StickyNotesPlugin extends Plugin {
 					this.restorePass === 1 ? 12 : 6,
 				);
 
-				if (existingPopout) {
+				if (existingPopout && process.platform !== "darwin") {
 					const noteId =
 						existingPopout
 							.getContainer()
@@ -229,6 +229,8 @@ export default class StickyNotesPlugin extends Plugin {
 					savedNote.bounds ?? null,
 					true,
 				);
+				// Obsidian restores an opaque popout before the plugin starts.
+				if (existingPopout && this.isStickyNoteLive(path)) existingPopout.detach();
 				await new Promise((resolve) => window.setTimeout(resolve, 250));
 			}
 		} finally {
@@ -387,7 +389,7 @@ export default class StickyNotesPlugin extends Plugin {
 		// Never open a second popout for a file that already has one — adopt it.
 		if (file) {
 			const existingPopout = this.findPopoutLeafForFile(file.path);
-			if (existingPopout) {
+			if (existingPopout && process.platform !== "darwin") {
 				const noteId = existingPopout
 					.getContainer()
 					?.doc.documentElement.getAttribute("note-id");
@@ -410,12 +412,7 @@ export default class StickyNotesPlugin extends Plugin {
 		}
 
 		const [width, height] = this.settingsService.getWindowDimensions();
-		const popoutLeaf = this.app.workspace.openPopoutLeaf({
-			size: {
-				height,
-				width,
-			},
-		});
+		const popoutLeaf = this.openStickyPopout({width, height});
 		await this.waitForPopoutReady(popoutLeaf);
 		await this.attachStickyNoteToLeaf(
 			popoutLeaf,
@@ -428,4 +425,23 @@ export default class StickyNotesPlugin extends Plugin {
 			isStartupRestore,
 		);
 	}
+	private openStickyPopout(size: {width: number; height: number}): WorkspaceLeaf {
+		if (process.platform !== "darwin") return this.app.workspace.openPopoutLeaf({size});
+
+		// Electron needs the transparent option at native window creation.
+		const open = window.open;
+		window.open = function (url, target, features) {
+			if (url === "about:blank" && features?.startsWith("token=")) {
+				const options = features.split(",").filter(option => !option.startsWith("background="));
+				features = [...options, "background=#00000000", "transparent=true"].join(",");
+			}
+			return open.call(this, url, target, features);
+		};
+		try {
+			return this.app.workspace.openPopoutLeaf({size});
+		} finally {
+			window.open = open;
+		}
+	}
+
 }

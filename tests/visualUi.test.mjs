@@ -71,7 +71,7 @@ test("selection toolbar and hidden Obsidian chrome remain configured", () => {
 
 	assert.match(css, /\.sticky-note-selection-toolbar/);
 	assert.match(css, /\.metadata-container/);
-	assert.match(css, /html\.sticky-note-window \.notice-container/);
+	assert.match(css, /html\.(?:sticky-note-window\.)?sticky-note-window \.notice-container/);
 	assert.match(leaf, /SelectionToolbar/);
 	assert.match(leaf, /refreshStickyChrome/);
 	assert.match(leaf, /setupIntrusionGuard/);
@@ -129,10 +129,10 @@ test("startup sticky window marks html and uses popout document", () => {
 	assert.match(chrome, /workspace-tab-header-container/);
 	assert.match(chrome, /view-header-nav-buttons/);
 	assert.match(css, /html\.sticky-note-window/);
-	assert.match(css, /html\.sticky-note-window \.workspace-tab-header/);
+	assert.match(css, /html\.(?:sticky-note-window\.)?sticky-note-window \.workspace-tab-header/);
 	assert.doesNotMatch(
 		css,
-		/html\.sticky-note-window \.workspace-tabs,\s*\nhtml\.sticky-note-window \.workspace-tab-header/,
+		/html\.(?:sticky-note-window\.)?sticky-note-window \.workspace-tabs,\s*\nhtml\.(?:sticky-note-window\.)?sticky-note-window \.workspace-tab-header/,
 	);
 	assert.match(main, /waitForPopoutReady/);
 	assert.match(main, /attachStickyNoteToLeaf/);

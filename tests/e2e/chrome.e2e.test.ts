@@ -265,7 +265,7 @@ describe("e2e: production deploy artifacts", () => {
 
 
 
-	it("uses simple-sticky-notes plugin id", () => {
+	it("uses ob-stickynotes plugin id", () => {
 
 		const manifest = JSON.parse(
 
@@ -273,7 +273,7 @@ describe("e2e: production deploy artifacts", () => {
 
 		) as { id: string; name: string };
 
-		expect(manifest.id).toBe("simple-sticky-notes");
+		expect(manifest.id).toBe("ob-stickynotes");
 
 		expect(manifest.name).toContain("Sticky");
 

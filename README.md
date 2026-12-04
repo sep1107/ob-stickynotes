@@ -1,57 +1,24 @@
-# Simple Sticky Notes
+# Sticky Notes for Mac
 
-![Sticky Notes Cover](assets/repo-cover.jpg)
+Floating sticky notes for Obsidian desktop. Open a Markdown file as a pinned window, or create a new note in a folder you choose. Edits save directly to the vault file.
 
-Floating sticky-note windows for Obsidian — pin, colors, opacity, text colors, and workspace restore.
+This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://github.com/rephila/simple-sticky-notes/tree/1.0.7). The macOS changes include background-only transparency, transparent windows when restoring the workspace, and hiding the LiveSync overlay inside sticky windows. In **Colors**, 0% is opaque and moving right increases transparency up to 70%.
 
-Open a sticky note from the ribbon, command palette, or file context menu.
+## Build and install
 
-## Installation
+Requires Node.js 20 or newer for building and Obsidian desktop 1.13.0 or newer. The background-only transparency feature is for macOS.
 
-### Community plugins (after approval)
+```sh
+npm ci
+npm run build
+```
 
-1. Open **Settings → Community plugins → Browse**
-2. Search for **Simple Sticky Notes**
-3. Install and enable
+1. Copy `main.js`, `manifest.json`, and `styles.css` to `<vault>/.obsidian/plugins/ob-stickynotes/`.
+2. Restart Obsidian and enable **Sticky Notes for Mac** in Community plugins. Disable Simple Sticky Notes if it is enabled to avoid duplicate commands.
+3. In the plugin settings, choose a folder for new notes. To open an existing file, use **Open as sticky note** from its context menu.
 
-### Manual
-
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/rephila/simple-sticky-notes/releases/latest)
-2. Put them in `<vault>/.obsidian/plugins/simple-sticky-notes/`
-3. Reload Obsidian and enable the plugin
-
-## Commands
-
-- Open sticky note
-- Create sticky note
-- Destroy all sticky notes
-
-## Settings
-
-- New sticky note folder
-- Restore open sticky notes (position, size, colors, transparency)
-- Show in taskbar
-- Default pin mode
-- Default window size / resizable
-- Default transparency
-- Background colors (same palette as on the note)
-- Text colors (same palette as on the note)
-- Save appearance to note frontmatter
-
-## Support
-
-If you find this useful:
-
-- [GitHub Sponsors](https://github.com/sponsors/rephila)
-- [Buy Me a Coffee](https://buymeacoffee.com/rephila)
-- [PayPal](https://www.paypal.com/donate/?hosted_button_id=VAC4CJ8QQ8VQL)
-
-## Limitations
-
-- Requires Obsidian **1.13.0+** (declarative settings API)
-- Desktop only — uses Electron APIs for pin, opacity, and window sizing
-- Relies on Obsidian popout / header DOM structure, which may change in future Obsidian versions
+The two editions use separate plugin IDs. Markdown notes remain in their existing vault folders.
 
 ## License
 
-GNU Affero General Public License v3.0 — see [LICENSE](LICENSE).
+[AGPL-3.0-only](LICENSE). Upstream authorship and license are retained. This edition was modified on 2026-12-04.

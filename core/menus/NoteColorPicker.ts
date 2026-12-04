@@ -224,37 +224,38 @@ export class NoteColorPicker {
 		const row = createStickyEl(panel, "div", {
 			cls: "sticky-note-color-picker-opacity",
 		});
+		const transparency = 100 - Math.round(opacity * 100);
 		const slider = createStickyEl(row, "input", {
 			cls: "sticky-note-color-picker-slider",
 			type: "range",
-			value: String(opacity),
+			value: String(transparency),
 			attr: {
-				min: "0.3",
-				max: "1",
-				step: "0.05",
+				min: "0",
+				max: "70",
+				step: "5",
 				"aria-label": "Transparency",
 			},
 		});
 
 		// Ensure type sticks even if createEl attr timing differs across windows.
 		slider.type = "range";
-		slider.min = "0.3";
-		slider.max = "1";
-		slider.step = "0.05";
-		slider.value = String(opacity);
+		slider.min = "0";
+		slider.max = "70";
+		slider.step = "5";
+		slider.value = String(transparency);
 
 		const label = createStickyEl(row, "span", {
 			cls: "sticky-note-color-picker-opacity-value",
-			text: `${Math.round(opacity * 100)}%`,
+			text: `${transparency}%`,
 		});
 
 		slider.addEventListener("mousedown", (event) => {
 			event.stopPropagation();
 		});
 		slider.addEventListener("input", () => {
-			const nextOpacity = Number(slider.value);
-			label.setText(`${Math.round(nextOpacity * 100)}%`);
-			this.onChange({ opacity: nextOpacity });
+			const nextTransparency = Number(slider.value);
+			label.setText(`${nextTransparency}%`);
+			this.onChange({ opacity: (100 - nextTransparency) / 100 });
 		});
 	}
 

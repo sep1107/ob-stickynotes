@@ -59,7 +59,7 @@ describe("e2e: color picker", () => {
 		const slider = document.querySelector(
 			'.sticky-note-color-picker-opacity input[type="range"]',
 		) as HTMLInputElement;
-		slider.value = "0.75";
+		slider.value = "25";
 		slider.dispatchEvent(new Event("input", { bubbles: true }));
 		expect(changes.some((change) => change.opacity === 0.75)).toBe(true);
 	});

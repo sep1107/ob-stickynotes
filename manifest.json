@@ -1,11 +1,11 @@
 {
-	"id": "simple-sticky-notes",
-	"name": "Simple Sticky Notes",
-	"version": "1.0.7",
-	"minAppVersion": "1.5.0",
+	"id": "ob-stickynotes",
+	"name": "Sticky Notes for Mac",
+	"version": "1.0.8",
+	"minAppVersion": "1.13.0",
 	"description": "Open floating sticky-note popups with pin, colors, and workspace restore.",
-	"author": "rephila",
-	"authorUrl": "https://github.com/rephila",
+	"author": "rephila, sep1107",
+	"authorUrl": "https://github.com/sep1107/ob-stickynotes",
 	"fundingUrl": {
 		"GitHub Sponsors": "https://github.com/sponsors/rephila",
 		"Buy Me a Coffee": "https://buymeacoffee.com/rephila",
