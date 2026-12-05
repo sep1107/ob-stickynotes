@@ -20,7 +20,7 @@ function used(metric?: Metric): string {
 }
 
 export function dashboardQuotaColor(label: string, displayedPercent: number): string {
-	if (label.startsWith("CODEX ")) {
+	if (label.startsWith("Codex ")) {
 		const remaining = 100 - displayedPercent;
 		if (remaining >= 80) return "high";
 		if (remaining >= 40) return "medium";
@@ -37,7 +37,7 @@ export function formatDashboardQuota(accounts: Account[]): string[][] {
 	const codex = (label: string) => {
 		const account = accounts.find(a => a.source === "codex" &&
 			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
-		return [`CODEX ${label}`, `5H ${used(account?.five_hour)}`, `7D ${used(account?.seven_day)}`];
+		return [`Codex ${label}`, `5H ${used(account?.five_hour)}`, `7D ${used(account?.seven_day)}`];
 	};
 	const ds = accounts.find(a => a.source === "deepseek")?.summary?.replace(/^Balance\s*/i, "").trim();
 	const balance = ds && /^[¥￥$€]?\s*[\d,.]+(?:\s*(?:CNY|USD|EUR|元))?$/i.test(ds) ? ds : "—";
@@ -48,7 +48,7 @@ export function formatDashboardQuota(accounts: Account[]): string[][] {
 		return [name, `5H ${remaining(row?.five_hour)}`, `7D ${remaining(row?.seven_day)}`];
 	};
 	return [
-		[`DS ${balance}`],
+		["DeepSeek", balance],
 		codex("S"),
 		codex("C"),
 		antigravity("AG Gemini"),

@@ -1242,12 +1242,6 @@ html.sticky-note-window .livesync-status {
     white-space: nowrap;
 }
 
-.sticky-dashboard-quota .sticky-quota-summary {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-}
-
 .sticky-dashboard-quota .sticky-quota-codex {
     display: grid;
     grid-template-columns: 1fr 7ch 7ch;
@@ -1258,7 +1252,8 @@ html.sticky-note-window .livesync-status {
     text-align: right;
 }
 
-.sticky-dashboard-quota .sticky-quota-summary {
+.sticky-dashboard-quota .sticky-quota-summary strong {
+    color: inherit;
     font-weight: 700;
 }
 

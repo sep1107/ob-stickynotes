@@ -602,6 +602,11 @@ export class StickyNoteLeaf {
 		panel.empty();
 		for (const [index, values] of rows.entries()) {
 			const row = panel.createDiv({ cls: index === 0 ? "sticky-quota-summary" : "sticky-quota-codex" });
+			if (index === 0) {
+				row.appendText(`${values[0]} `);
+				row.createEl("strong", { text: values[1] });
+				continue;
+			}
 			for (const value of values) {
 				const cell = row.createSpan();
 				const percentage = /^(5H|7D) (.+%)$/.exec(value);
