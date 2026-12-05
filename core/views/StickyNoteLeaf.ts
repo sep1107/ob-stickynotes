@@ -76,6 +76,7 @@ export class StickyNoteLeaf {
 	colorPicker: NoteColorPicker | undefined;
 	private viewInitialized = false;
 	private pinBeforePassThrough: boolean | undefined;
+	private stopPassThroughTracking?: () => void;
 	color: IBackgroundColor = DEFAULT_COLORS[0];
 	textColor = DEFAULT_TEXT_COLOR;
 	opacity = DEFAULT_NOTE_OPACITY;
@@ -740,7 +741,7 @@ export class StickyNoteLeaf {
 
 		this.view
 			.addAction("pen-line", "Edit", (event) => {
-				this.toggleHeaderEditing(event.altKey);
+				this.toggleHeaderEditing(event);
 			})
 			.addClasses(["edit-button", "sticky-note-button"]);
 
@@ -758,17 +759,42 @@ export class StickyNoteLeaf {
 		this.updateEditButton();
 	}
 
-	private toggleHeaderEditing(clickThrough: boolean) {
+	private toggleHeaderEditing(event: MouseEvent) {
 		const window = this.mainWindow;
-		if (clickThrough && Platform.isMacOS && window && !window.isDestroyed() &&
-			this.view instanceof MarkdownView && this.pinBeforePassThrough === undefined) {
+		if (this.exitReadOnlyPassThrough(true)) {
+			this.focusStickyWindow();
+			return;
+		}
+		if (Platform.isMacOS && window && !window.isDestroyed() &&
+			this.view instanceof MarkdownView && this.view.getMode() === "source") {
 			this.pinBeforePassThrough = window.isAlwaysOnTop();
 			this.viewModeAction("preview");
 			window.setAlwaysOnTop(true, "screen-saver");
-			window.setIgnoreMouseEvents(true);
 			window.setFocusable(false);
 			window.moveTop();
 			this.updatePinButton();
+
+			let ignoreMouse = false;
+			const setIgnoreMouse = (ignore: boolean) => {
+				if (ignoreMouse === ignore || window.isDestroyed()) return;
+				window.setIgnoreMouseEvents(ignore, { forward: true });
+				ignoreMouse = ignore;
+			};
+			const trackPointer = ({ clientX, clientY }: MouseEvent) => {
+				const pencil = this.view.containerEl.querySelector(".edit-button");
+				const rect = pencil?.getBoundingClientRect();
+				setIgnoreMouse(!rect || clientX < rect.left || clientX >= rect.right ||
+					clientY < rect.top || clientY >= rect.bottom);
+			};
+			const leaveWindow = () => setIgnoreMouse(true);
+			const document = this.document;
+			document.addEventListener("mousemove", trackPointer, true);
+			document.documentElement.addEventListener("mouseleave", leaveWindow);
+			this.stopPassThroughTracking = () => {
+				document.removeEventListener("mousemove", trackPointer, true);
+				document.documentElement.removeEventListener("mouseleave", leaveWindow);
+			};
+			trackPointer(event);
 		} else {
 			this.viewModeAction();
 			this.updateEditButton();
@@ -777,7 +803,10 @@ export class StickyNoteLeaf {
 
 	exitReadOnlyPassThrough(edit = false): boolean {
 		const window = this.mainWindow;
-		if (this.pinBeforePassThrough === undefined || !window || window.isDestroyed()) return false;
+		if (this.pinBeforePassThrough === undefined) return false;
+		this.stopPassThroughTracking?.();
+		this.stopPassThroughTracking = undefined;
+		if (!window || window.isDestroyed()) return false;
 
 		window.setIgnoreMouseEvents(false);
 		window.setFocusable(true);
@@ -797,12 +826,13 @@ export class StickyNoteLeaf {
 		const isPreview = this.view.getMode() === "preview";
 		const passThrough = this.pinBeforePassThrough !== undefined;
 		const chinese = getLanguage().startsWith("zh");
-		const action = isPreview ? (chinese ? "编辑" : "Edit") : (chinese ? "阅读" : "Read");
-		setIcon(editButton, passThrough || !isPreview ? "book-open" : "pen-line");
+		const editing = !isPreview && !passThrough;
+		const action = editing ? (chinese ? "阅读" : "Read") : (chinese ? "编辑" : "Edit");
+		setIcon(editButton, editing ? "book-open" : "pen-line");
 		const hint = passThrough
-			? (chinese ? "只读穿透 · 按 ⌃⌥⌘E 恢复编辑" : "Read-only click-through · ⌃⌥⌘E to edit")
-			: Platform.isMacOS
-				? `${action} · ${chinese ? "按住 ⌥ 点击进入只读穿透" : "⌥-click for read-only click-through"}`
+			? (chinese ? "编辑 · 点击退出只读穿透" : "Edit · exit read-only click-through")
+			: editing && Platform.isMacOS
+				? (chinese ? "阅读 · 进入只读穿透" : "Read · enter read-only click-through")
 				: action;
 		setTooltip(editButton, hint);
 	}
