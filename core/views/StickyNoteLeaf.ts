@@ -738,8 +738,8 @@ export class StickyNoteLeaf {
 			.addClasses(["color-button", "sticky-note-button"]);
 
 		this.view
-			.addAction("pen-line", "Edit", () => {
-				this.toggleHeaderEditing();
+			.addAction("pen-line", "Edit", (event) => {
+				this.toggleHeaderEditing(event.altKey);
 			})
 			.addClasses(["edit-button", "sticky-note-button"]);
 
@@ -757,10 +757,10 @@ export class StickyNoteLeaf {
 		this.updateEditButton();
 	}
 
-	private toggleHeaderEditing() {
+	private toggleHeaderEditing(clickThrough: boolean) {
 		const window = this.mainWindow;
-		if (Platform.isMacOS && window && !window.isDestroyed() &&
-			this.view instanceof MarkdownView && this.view.getMode() === "source") {
+		if (clickThrough && Platform.isMacOS && window && !window.isDestroyed() &&
+			this.view instanceof MarkdownView && this.pinBeforePassThrough === undefined) {
 			this.pinBeforePassThrough = window.isAlwaysOnTop();
 			this.viewModeAction("preview");
 			window.setAlwaysOnTop(true, "screen-saver");
@@ -795,9 +795,10 @@ export class StickyNoteLeaf {
 
 		const isPreview = this.view.getMode() === "preview";
 		const passThrough = this.pinBeforePassThrough !== undefined;
-		setIcon(editButton, passThrough ? "mouse-pointer-2-off" : isPreview ? "pen-line" : "book-open");
+		setIcon(editButton, isPreview ? "pen-line" : "book-open");
+		const action = isPreview ? "Edit" : "Reading view";
 		setTooltip(editButton, passThrough ? "Read-only click-through · ⌃⌥⌘E to edit"
-			: isPreview ? "Edit" : Platform.isMacOS ? "Read-only click-through" : "Reading view");
+			: Platform.isMacOS ? `${action} · ⌥-click for read-only click-through` : action);
 	}
 
 	private closeStickyNote() {
