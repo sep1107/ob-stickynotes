@@ -1254,6 +1254,20 @@ html.sticky-note-window .livesync-status {
     column-gap: 8px;
 }
 
-.sticky-quota-codex span:not(:first-child) {
+.sticky-quota-codex > span:not(:first-child) {
     text-align: right;
 }
+
+.sticky-dashboard-quota .sticky-quota-summary {
+    font-weight: 700;
+}
+
+.theme-dark .sticky-dashboard-quota .sticky-quota-high { color: #66e2a3; }
+.theme-dark .sticky-dashboard-quota .sticky-quota-medium { color: #f7c465; }
+.theme-dark .sticky-dashboard-quota .sticky-quota-low { color: #ff9b52; }
+.theme-dark .sticky-dashboard-quota .sticky-quota-critical { color: #ff7373; }
+
+.theme-light .sticky-dashboard-quota .sticky-quota-high { color: #15803d; }
+.theme-light .sticky-dashboard-quota .sticky-quota-medium { color: #b45309; }
+.theme-light .sticky-dashboard-quota .sticky-quota-low { color: #c2410c; }
+.theme-light .sticky-dashboard-quota .sticky-quota-critical { color: #dc2626; }

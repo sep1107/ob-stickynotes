@@ -19,6 +19,20 @@ function used(metric?: Metric): string {
 		? `${value}%` : "—";
 }
 
+export function dashboardQuotaColor(label: string, displayedPercent: number): string {
+	if (label.startsWith("CODEX ")) {
+		const remaining = 100 - displayedPercent;
+		if (remaining >= 80) return "high";
+		if (remaining >= 40) return "medium";
+		if (remaining >= 10) return "low";
+		return "critical";
+	}
+
+	if (displayedPercent >= 70) return "high";
+	if (displayedPercent >= 30) return "medium";
+	return "low";
+}
+
 export function formatDashboardQuota(accounts: Account[]): string[][] {
 	const codex = (label: string) => {
 		const account = accounts.find(a => a.source === "codex" &&

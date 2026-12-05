@@ -1,3 +1,4 @@
+import { dashboardQuotaColor } from "core/services/DashboardQuota";
 import {
 	ItemView,
 	MarkdownView,
@@ -602,7 +603,18 @@ export class StickyNoteLeaf {
 		for (const [index, values] of rows.entries()) {
 			const row = panel.createDiv({ cls: index === 0 ? "sticky-quota-summary" : "sticky-quota-codex" });
 			for (const value of values) {
-				const cell = row.createSpan({ text: value });
+				const cell = row.createSpan();
+				const percentage = /^(5H|7D) (.+%)$/.exec(value);
+				if (percentage) {
+					const [, period, amount] = percentage;
+					cell.appendText(`${period} `);
+					cell.createSpan({
+						text: amount,
+						cls: `sticky-quota-${dashboardQuotaColor(values[0], Number(amount.slice(0, -1)))}`,
+					});
+				} else {
+					cell.setText(value);
+				}
 				if (value === "AG Gemini" || value === "AG 3P") {
 					cell.setAttribute("aria-label", value === "AG Gemini"
 						? "Antigravity Gemini remaining" : "Antigravity third-party models remaining");
