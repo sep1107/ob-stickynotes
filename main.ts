@@ -20,12 +20,17 @@ import {
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
+import { readCockpitQuota } from "core/services/CockpitQuota";
+
 export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
 	settingsService!: SettingService;
 	globalSettings!: IPluginSettings;
 	private restoreInProgress = false;
 	private restorePass = 0;
+	private cockpitQuota = "";
+	private quotaRequest?: Promise<void>;
+	private unloaded = false;
 
 	async onload() {
 		LoggingService.disable();
@@ -37,9 +42,27 @@ export default class StickyNotesPlugin extends Plugin {
 		this.addStickyNoteMenuOptions();
 		this.addLeafChangeListener();
 		this.addPopoutClosedListener();
+		if (process.platform === "darwin") {
+			this.registerInterval(window.setInterval(() => this.refreshCockpitQuota(), 60_000));
+		}
+	}
+
+	private refreshCockpitQuota() {
+		if (process.platform !== "darwin" || this.unloaded ||
+			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
+		this.quotaRequest = readCockpitQuota()
+			.catch(() => "")
+			.then(text => {
+				if (this.unloaded) return;
+				this.cockpitQuota = text;
+				StickyNoteLeaf.leafsList.forEach(note => note.setCockpitQuota(text));
+			})
+			.finally(() => { this.quotaRequest = undefined; });
 	}
 
 	onunload() {
+		this.unloaded = true;
+		StickyNoteLeaf.leafsList.forEach(note => note.setCockpitQuota(""));
 		LoggingService.info("Stiky Notes : plugin UN-loading ....");
 		void this.settingsService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}
@@ -292,6 +315,8 @@ export default class StickyNotesPlugin extends Plugin {
 			savedBounds,
 			isStartupRestore,
 		);
+		stickNoteLeaf.setCockpitQuota(this.cockpitQuota);
+		this.refreshCockpitQuota();
 	}
 
 	private isStickyNoteLive(filePath?: string): boolean {

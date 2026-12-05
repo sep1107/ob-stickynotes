@@ -1220,3 +1220,16 @@ html.sticky-note-window[style*="--sticky-paper-opacity"] .app-container.sticky-n
 html.sticky-note-window .livesync-status {
     display: none !important;
 }
+
+.app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-cockpit-quota) {
+    flex-direction: column;
+    padding-inline: 66px 94px;
+}
+
+.app-container.sticky-note.sticky-note .sticky-cockpit-quota {
+    color: var(--note-text-color, #1a1a1a);
+    font-size: 10px;
+    line-height: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
