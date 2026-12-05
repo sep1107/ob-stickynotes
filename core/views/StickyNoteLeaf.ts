@@ -11,7 +11,7 @@ import {
 	setIcon,
 	setTooltip,
 } from "obsidian";
-import { BrowserWindow } from "@electron/remote";
+import { BrowserWindow, screen } from "@electron/remote";
 import { NoteColorPicker } from "core/menus/NoteColorPicker";
 import { DEFAULT_COLORS } from "core/constants/defaultColorSettings";
 import {
@@ -740,8 +740,8 @@ export class StickyNoteLeaf {
 			.addClasses(["color-button", "sticky-note-button"]);
 
 		this.view
-			.addAction("pen-line", "Edit", (event) => {
-				this.toggleHeaderEditing(event);
+			.addAction("pen-line", "Edit", () => {
+				this.toggleHeaderEditing();
 			})
 			.addClasses(["edit-button", "sticky-note-button"]);
 
@@ -759,7 +759,7 @@ export class StickyNoteLeaf {
 		this.updateEditButton();
 	}
 
-	private toggleHeaderEditing(event: MouseEvent) {
+	private toggleHeaderEditing() {
 		const window = this.mainWindow;
 		if (this.exitReadOnlyPassThrough(true)) {
 			this.focusStickyWindow();
@@ -774,27 +774,27 @@ export class StickyNoteLeaf {
 			window.moveTop();
 			this.updatePinButton();
 
-			let ignoreMouse = false;
-			const setIgnoreMouse = (ignore: boolean) => {
-				if (ignoreMouse === ignore || window.isDestroyed()) return;
-				window.setIgnoreMouseEvents(ignore, { forward: true });
-				ignoreMouse = ignore;
-			};
-			const trackPointer = ({ clientX, clientY }: MouseEvent) => {
-				const pencil = this.view.containerEl.querySelector(".edit-button");
-				const rect = pencil?.getBoundingClientRect();
-				setIgnoreMouse(!rect || clientX < rect.left || clientX >= rect.right ||
-					clientY < rect.top || clientY >= rect.bottom);
-			};
-			const leaveWindow = () => setIgnoreMouse(true);
-			const document = this.document;
-			document.addEventListener("mousemove", trackPointer, true);
-			document.documentElement.addEventListener("mouseleave", leaveWindow);
-			this.stopPassThroughTracking = () => {
-				document.removeEventListener("mousemove", trackPointer, true);
-				document.documentElement.removeEventListener("mouseleave", leaveWindow);
-			};
-			trackPointer(event);
+			let ignoreMouse = true;
+			window.setIgnoreMouseEvents(true);
+			// Observe the system pointer even when the window no longer receives mouse events.
+			const timer = globalThis.setInterval(() => {
+				if (window.isDestroyed()) {
+					globalThis.clearInterval(timer);
+					return;
+				}
+				const rect = this.view.containerEl.querySelector(".edit-button")?.getBoundingClientRect();
+				const pointer = screen.getCursorScreenPoint();
+				const host = this.document.defaultView;
+				const x = pointer.x - (host?.screenX ?? 0);
+				const y = pointer.y - (host?.screenY ?? 0);
+				const ignore = !host || !rect || x < rect.left || x >= rect.right ||
+					y < rect.top || y >= rect.bottom;
+				if (ignore !== ignoreMouse) {
+					window.setIgnoreMouseEvents(ignore);
+					ignoreMouse = ignore;
+				}
+			}, 25);
+			this.stopPassThroughTracking = () => globalThis.clearInterval(timer);
 		} else {
 			this.viewModeAction();
 			this.updateEditButton();
@@ -838,6 +838,7 @@ export class StickyNoteLeaf {
 	}
 
 	private closeStickyNote() {
+		this.exitReadOnlyPassThrough();
 		this.titleObserver?.disconnect();
 		this.titleObserver = undefined;
 		this.stopIntrusionWatch?.();
