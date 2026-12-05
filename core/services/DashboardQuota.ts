@@ -20,7 +20,7 @@ function used(metric?: Metric): string {
 		? `${value}%` : "—";
 }
 
-export function formatDashboardQuota(accounts: Account[], antigravity: string): string[][] {
+export function formatDashboardQuota(accounts: Account[], antigravity: string[][]): string[][] {
 	const codex = (label: string) => {
 		const account = accounts.find(a => a.source === "codex" &&
 			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
@@ -31,9 +31,10 @@ export function formatDashboardQuota(accounts: Account[], antigravity: string): 
 	const cursor = accounts.find(a => a.source === "cursor");
 	const cursorSummary = cursor?.summary?.match(/^已用\s*(\d+(?:\.\d+)?)%$/);
 	return [
-		[`DS ${balance}`, `CURSOR 7D ${used(cursorSummary ? { used: Number(cursorSummary[1]) } : cursor?.seven_day)}`, `AG min ${antigravity}`],
+		[`DS ${balance}`, `CURSOR 7D ${used(cursorSummary ? { used: Number(cursorSummary[1]) } : cursor?.seven_day)}`],
 		codex("S"),
 		codex("C"),
+		...antigravity,
 	];
 }
 
@@ -76,27 +77,34 @@ async function readDashboardAccounts(): Promise<Account[]> {
 
 const run = promisify(execFile);
 
-async function readAntigravity(): Promise<string> {
+type AntigravityModel = { name?: string; percentage?: number };
+
+export function formatAntigravityQuota(models: AntigravityModel[]): string[][] {
+	const remaining = (name: string) => used({ used: models.find(model => model?.name === name)?.percentage });
+	return [
+		["AG Gemini", `5H ${remaining("gemini-5h")}`, `7D ${remaining("gemini-weekly")}`],
+		["AG 3P", `5H ${remaining("3p-5h")}`, `7D ${remaining("3p-weekly")}`],
+	];
+}
+
+async function readAntigravity(): Promise<AntigravityModel[]> {
 	const cli = "/Applications/Cockpit Tools.app/Contents/MacOS/cockpit-cli-bundled";
 	const read = async (...args: string[]) => {
 		const { stdout } = await run(cli, ["account", ...args, "--json"], { timeout: 5000, killSignal: "SIGKILL", maxBuffer: 65536 });
 		return JSON.parse(stdout);
 	};
 	const accounts = await read("list", "antigravity");
-	if (!Array.isArray(accounts) || accounts.length !== 1 || typeof accounts[0]?.id !== "string") return "—";
+	if (!Array.isArray(accounts) || accounts.length !== 1 || typeof accounts[0]?.id !== "string") return [];
 
 	const { quota } = await read("quota", "antigravity", accounts[0].id);
-	if (quota?.status !== "available" || !Array.isArray(quota.data?.models)) return "—";
-	const valid = quota.data.models
-		.map((model: { percentage?: number } | null) => model?.percentage)
-		.filter((value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
-	return valid.length ? `${Math.min(...valid)}%` : "—";
+	return quota?.status === "available" && Array.isArray(quota.data?.models) ? quota.data.models : [];
 }
 
 export async function readDashboardQuota(): Promise<string[][]> {
 	const [accounts, antigravity] = await Promise.all([
 		readDashboardAccounts().catch(() => []),
-		readAntigravity().catch(() => "—"),
+		readAntigravity().catch(() => []),
 	]);
-	return accounts.length || antigravity !== "—" ? formatDashboardQuota(accounts, antigravity) : [];
+	return accounts.length || antigravity.length
+		? formatDashboardQuota(accounts, formatAntigravityQuota(antigravity)) : [];
 }

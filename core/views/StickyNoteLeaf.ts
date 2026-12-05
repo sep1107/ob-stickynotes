@@ -603,8 +603,9 @@ export class StickyNoteLeaf {
 			const row = panel.createDiv({ cls: index === 0 ? "sticky-quota-summary" : "sticky-quota-codex" });
 			for (const value of values) {
 				const cell = row.createSpan({ text: value });
-				if (value.startsWith("AG min ")) {
-					cell.setAttribute("aria-label", `Antigravity lowest model remaining: ${value.slice(7)}`);
+				if (value === "AG Gemini" || value === "AG 3P") {
+					cell.setAttribute("aria-label", value === "AG Gemini"
+						? "Antigravity Gemini remaining" : "Antigravity third-party models remaining");
 				}
 			}
 		}

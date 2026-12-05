@@ -1223,12 +1223,12 @@ html.sticky-note-window .livesync-status {
 
 /* Reserve a separate strip below the title and window actions. */
 .app-container.sticky-note.sticky-note .view-header:has(.sticky-dashboard-quota) {
-    min-height: 64px;
-    padding-bottom: 36px;
+    min-height: 86px;
+    padding-bottom: 58px;
 }
 
 .app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-dashboard-quota) {
-    padding-bottom: 36px;
+    padding-bottom: 58px;
 }
 
 .app-container.sticky-note.sticky-note .sticky-dashboard-quota {
