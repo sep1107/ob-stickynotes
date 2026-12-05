@@ -798,7 +798,7 @@ export class StickyNoteLeaf {
 		const passThrough = this.pinBeforePassThrough !== undefined;
 		const chinese = getLanguage().startsWith("zh");
 		const action = isPreview ? (chinese ? "编辑" : "Edit") : (chinese ? "阅读" : "Read");
-		editButton.setText(passThrough ? (chinese ? "穿透" : "Click-through") : action);
+		setIcon(editButton, passThrough || !isPreview ? "book-open" : "pen-line");
 		const hint = passThrough
 			? (chinese ? "只读穿透 · 按 ⌃⌥⌘E 恢复编辑" : "Read-only click-through · ⌃⌥⌘E to edit")
 			: Platform.isMacOS
