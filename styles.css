@@ -1252,6 +1252,12 @@ html.sticky-note-window .livesync-status {
     text-align: right;
 }
 
+.sticky-dashboard-quota .sticky-quota-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .sticky-dashboard-quota .sticky-quota-summary strong {
     color: inherit;
 }

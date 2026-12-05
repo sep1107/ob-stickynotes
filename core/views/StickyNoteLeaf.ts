@@ -604,8 +604,15 @@ export class StickyNoteLeaf {
 			const [label] = values;
 			if (values.length === 2) {
 				const row = panel.createDiv({ cls: "sticky-quota-summary" });
-				row.appendText(`${label} `);
-				row.createEl("strong", { text: values[1] });
+				const { balance, build, web } = values[1];
+				const deepseek = row.createSpan();
+				deepseek.appendText(`${label} `);
+				deepseek.createEl("strong", { text: balance });
+				const grok = row.createSpan();
+				grok.appendText("Grok2API Build ");
+				grok.createEl("strong", { text: build });
+				grok.appendText(" · Web ");
+				grok.createEl("strong", { text: web });
 				continue;
 			}
 

@@ -14,7 +14,7 @@ type Account = {
 };
 
 type QuotaWindow = { period: "5H" | "7D"; percentage: string; reset: string };
-export type DashboardQuotaRow = [label: string, balance: string] |
+export type DashboardQuotaRow = [label: string, summary: { balance: string; build: string; web: string }] |
 	[label: string, short: QuotaWindow, weekly: QuotaWindow];
 
 function quotaWindow(period: QuotaWindow["period"], percentage: string, metric?: Metric): QuotaWindow {
@@ -60,8 +60,10 @@ export function formatDashboardQuota(accounts: Account[]): DashboardQuotaRow[] {
 			quotaWindow("5H", remaining(row?.five_hour), row?.five_hour),
 			quotaWindow("7D", remaining(row?.seven_day), row?.seven_day)];
 	};
+	const grok = accounts.find(a => a.source === "grok2api")?.summary;
+	const pools = typeof grok === "string" ? /^Build (\d+\/\d+) · Web (\d+\/\d+)$/.exec(grok) : null;
 	return [
-		["DeepSeek", balance],
+		["DeepSeek", { balance, build: pools?.[1] ?? "—", web: pools?.[2] ?? "—" }],
 		codex("S"),
 		codex("C"),
 		antigravity("AG Gemini"),
