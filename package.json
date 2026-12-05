@@ -1,6 +1,6 @@
 {
 	"name": "ob-stickynotes",
-	"version": "1.0.8",
+	"version": "1.0.9",
 	"description": "Open floating sticky-note popups with pin, colors, and workspace restore.",
 	"main": "main.js",
 	"scripts": {
