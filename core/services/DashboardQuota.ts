@@ -5,7 +5,7 @@ import { homedir } from "os";
 import { join } from "path";
 
 type Metric = { used?: number | null };
-export type Account = {
+type Account = {
 	source?: string;
 	name?: string;
 	summary?: string;
@@ -19,7 +19,7 @@ function used(metric?: Metric): string {
 		? `${value}%` : "—";
 }
 
-export function formatDashboardQuota(accounts: Account[], antigravity: string[][]): string[][] {
+export function formatDashboardQuota(accounts: Account[]): string[][] {
 	const codex = (label: string) => {
 		const account = accounts.find(a => a.source === "codex" &&
 			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
@@ -27,24 +27,29 @@ export function formatDashboardQuota(accounts: Account[], antigravity: string[][
 	};
 	const ds = accounts.find(a => a.source === "deepseek")?.summary?.replace(/^Balance\s*/i, "").trim();
 	const balance = ds && /^[¥￥$€]?\s*[\d,.]+(?:\s*(?:CNY|USD|EUR|元))?$/i.test(ds) ? ds : "—";
-	const cursor = accounts.find(a => a.source === "cursor");
-	const cursorSummary = cursor?.summary?.match(/^已用\s*(\d+(?:\.\d+)?)%$/);
+	const remaining = (metric?: Metric) =>
+		typeof metric?.used === "number" ? used({ used: 100 - metric.used }) : "—";
+	const antigravity = (name: string) => {
+		const row = accounts.find(a => a.source === "antigravity" && a.name === name);
+		return [name, `5H ${remaining(row?.five_hour)}`, `7D ${remaining(row?.seven_day)}`];
+	};
 	return [
-		[`DS ${balance}`, `CURSOR 7D ${used(cursorSummary ? { used: Number(cursorSummary[1]) } : cursor?.seven_day)}`],
+		[`DS ${balance}`],
 		codex("S"),
 		codex("C"),
-		...antigravity,
+		antigravity("AG Gemini"),
+		antigravity("AG 3P"),
 	];
 }
 
-export async function readDashboardAccounts(): Promise<Account[]> {
+export async function readDashboardQuota(): Promise<string[][]> {
 	const config = join(homedir(), "Library", "Application Support", "ob-stickynotes-widget-url");
 	const url = new URL((await fs.readFile(config, "utf8")).trim());
 	if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
 		!/^\/widget\/[a-z0-9_-]+\/[a-f0-9]+\.json$/.test(url.pathname)) return [];
 
 	// Pass the private URL over stdin so it never appears in the process arguments.
-	const request = run("/usr/bin/curl", [
+	const request = promisify(execFile)("/usr/bin/curl", [
 		"-q", "--silent", "--fail", "--max-time", "8", "--proto", "=https",
 		"--header", "Accept: application/json",
 		"--user-agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
@@ -56,30 +61,5 @@ export async function readDashboardAccounts(): Promise<Account[]> {
 	const { stdout } = await request;
 	if (!stdout) return [];
 	const data = JSON.parse(stdout) as { accounts?: Account[] };
-	return Array.isArray(data.accounts) ? data.accounts : [];
-}
-
-const run = promisify(execFile);
-
-export type AntigravityModel = { name?: string; percentage?: number };
-
-export function formatAntigravityQuota(models: AntigravityModel[]): string[][] {
-	const remaining = (name: string) => used({ used: models.find(model => model?.name === name)?.percentage });
-	return [
-		["AG Gemini", `5H ${remaining("gemini-5h")}`, `7D ${remaining("gemini-weekly")}`],
-		["AG 3P", `5H ${remaining("3p-5h")}`, `7D ${remaining("3p-weekly")}`],
-	];
-}
-
-export async function readAntigravity(): Promise<AntigravityModel[]> {
-	const cli = "/Applications/Cockpit Tools.app/Contents/MacOS/cockpit-cli-bundled";
-	const read = async (...args: string[]) => {
-		const { stdout } = await run(cli, ["account", ...args, "--json"], { timeout: 5000, killSignal: "SIGKILL", maxBuffer: 65536 });
-		return JSON.parse(stdout);
-	};
-	const accounts = await read("list", "antigravity");
-	if (!Array.isArray(accounts) || accounts.length !== 1 || typeof accounts[0]?.id !== "string") return [];
-
-	const { quota } = await read("quota", "antigravity", accounts[0].id);
-	return quota?.status === "available" && Array.isArray(quota.data?.models) ? quota.data.models : [];
+	return Array.isArray(data.accounts) && data.accounts.length ? formatDashboardQuota(data.accounts) : [];
 }
