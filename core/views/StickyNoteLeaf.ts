@@ -609,7 +609,7 @@ export class StickyNoteLeaf {
 				deepseek.appendText(`${label} `);
 				deepseek.createEl("strong", { text: balance });
 				const grok = row.createSpan();
-				grok.appendText("Grok2API Build ");
+				grok.appendText("Grok Build ");
 				grok.createEl("strong", { text: build });
 				grok.appendText(" · Web ");
 				grok.createEl("strong", { text: web });

@@ -6,7 +6,7 @@ This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://g
 
 ## Dashboard quota
 
-On macOS, the title bar reads DeepSeek balance, Grok2API Build/Web available and total accounts, Codex S and C usage, and Antigravity Gemini and third-party remaining quota through a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is private. The plugin polls once per minute while a sticky is open and keeps the display in memory. Quota percentages are bold and use Cockpit Tools colors and provider-specific thresholds based on remaining quota, while Codex continues to display used percentages. Each 5H and 7D percentage has its Widget reset time underneath when available. The DeepSeek balance is bold and uses the standard text color.
+On macOS, the title bar reads DeepSeek balance, Grok Build/Web available and total accounts (Grok2API pool), Codex S and C usage, and Antigravity Gemini and third-party remaining quota through a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is private. The plugin polls once per minute while a sticky is open and keeps the display in memory. Quota percentages are bold and use Cockpit Tools colors and provider-specific thresholds based on remaining quota, while Codex continues to display used percentages. Each 5H and 7D percentage has its Widget reset time underneath when available. The DeepSeek balance is bold and uses the standard text color.
 
 ## Build and install
 
