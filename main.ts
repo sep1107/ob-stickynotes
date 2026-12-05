@@ -28,7 +28,7 @@ export default class StickyNotesPlugin extends Plugin {
 	globalSettings!: IPluginSettings;
 	private restoreInProgress = false;
 	private restorePass = 0;
-	private dashboardQuota = "";
+	private dashboardQuota: string[][] = [];
 	private quotaRequest?: Promise<void>;
 	private unloaded = false;
 
@@ -51,7 +51,7 @@ export default class StickyNotesPlugin extends Plugin {
 		if (process.platform !== "darwin" || this.unloaded ||
 			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
 		this.quotaRequest = readDashboardQuota()
-			.catch(() => "")
+			.catch(() => [] as string[][])
 			.then(text => {
 				if (this.unloaded) return;
 				this.dashboardQuota = text;
@@ -62,7 +62,7 @@ export default class StickyNotesPlugin extends Plugin {
 
 	onunload() {
 		this.unloaded = true;
-		StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(""));
+		StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota([]));
 		LoggingService.info("Stiky Notes : plugin UN-loading ....");
 		void this.settingsService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}

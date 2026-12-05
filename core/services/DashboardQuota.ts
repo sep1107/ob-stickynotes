@@ -1,3 +1,5 @@
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { promises as fs } from "fs";
 import { get } from "https";
 import { homedir } from "os";
@@ -18,29 +20,28 @@ function used(metric?: Metric): string {
 		? `${value}%` : "—";
 }
 
-export function formatDashboardQuota(accounts: Account[]): string {
+export function formatDashboardQuota(accounts: Account[], antigravity: string): string[][] {
 	const codex = (label: string) => {
 		const account = accounts.find(a => a.source === "codex" &&
 			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
-		return `CODEX ${label}  5H ${used(account?.five_hour)} · 7D ${used(account?.seven_day)}`;
+		return [`CODEX ${label}`, `5H ${used(account?.five_hour)}`, `7D ${used(account?.seven_day)}`];
 	};
 	const ds = accounts.find(a => a.source === "deepseek")?.summary?.replace(/^Balance\s*/i, "").trim();
 	const balance = ds && /^[¥￥$€]?\s*[\d,.]+(?:\s*(?:CNY|USD|EUR|元))?$/i.test(ds) ? ds : "—";
 	const cursor = accounts.find(a => a.source === "cursor");
 	const cursorSummary = cursor?.summary?.match(/^已用\s*(\d+(?:\.\d+)?)%$/);
 	return [
-		`DS  ${balance}`,
+		[`DS ${balance}`, `CURSOR 7D ${used(cursorSummary ? { used: Number(cursorSummary[1]) } : cursor?.seven_day)}`, `AG min ${antigravity}`],
 		codex("S"),
 		codex("C"),
-		`CURSOR  7D ${used(cursorSummary ? { used: Number(cursorSummary[1]) } : cursor?.seven_day)}`,
-	].join("\n");
+	];
 }
 
-export async function readDashboardQuota(): Promise<string> {
+async function readDashboardAccounts(): Promise<Account[]> {
 	const config = join(homedir(), "Library", "Application Support", "ob-stickynotes-widget-url");
 	const url = new URL((await fs.readFile(config, "utf8")).trim());
 	if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
-		!/^\/widget\/[a-z0-9_-]+\/[a-f0-9]+\.json$/.test(url.pathname)) return "";
+		!/^\/widget\/[a-z0-9_-]+\/[a-f0-9]+\.json$/.test(url.pathname)) return [];
 
 	const data = await new Promise<{ accounts?: Account[] }>((resolve, reject) => {
 		const request = get(url, {
@@ -66,8 +67,36 @@ export async function readDashboardQuota(): Promise<string> {
 				catch { reject(new Error("Invalid Widget response")); }
 			});
 		});
-		request.setTimeout(10_000, () => request.destroy(new Error("Widget request timed out")));
+		const timeout = setTimeout(() => request.destroy(new Error("Widget request timed out")), 10_000);
+		request.on("close", () => clearTimeout(timeout));
 		request.on("error", reject);
 	});
-	return Array.isArray(data.accounts) ? formatDashboardQuota(data.accounts) : "";
+	return Array.isArray(data.accounts) ? data.accounts : [];
+}
+
+const run = promisify(execFile);
+
+async function readAntigravity(): Promise<string> {
+	const cli = "/Applications/Cockpit Tools.app/Contents/MacOS/cockpit-cli-bundled";
+	const read = async (...args: string[]) => {
+		const { stdout } = await run(cli, ["account", ...args, "--json"], { timeout: 5000, killSignal: "SIGKILL", maxBuffer: 65536 });
+		return JSON.parse(stdout);
+	};
+	const accounts = await read("list", "antigravity");
+	if (!Array.isArray(accounts) || accounts.length !== 1 || typeof accounts[0]?.id !== "string") return "—";
+
+	const { quota } = await read("quota", "antigravity", accounts[0].id);
+	if (quota?.status !== "available" || !Array.isArray(quota.data?.models)) return "—";
+	const valid = quota.data.models
+		.map((model: { percentage?: number } | null) => model?.percentage)
+		.filter((value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
+	return valid.length ? `${Math.min(...valid)}%` : "—";
+}
+
+export async function readDashboardQuota(): Promise<string[][]> {
+	const [accounts, antigravity] = await Promise.all([
+		readDashboardAccounts().catch(() => []),
+		readAntigravity().catch(() => "—"),
+	]);
+	return accounts.length || antigravity !== "—" ? formatDashboardQuota(accounts, antigravity) : [];
 }

@@ -586,20 +586,28 @@ export class StickyNoteLeaf {
 	}
 
 	private titleObserver?: MutationObserver;
-	private dashboardQuota = "";
+	private dashboardQuota: string[][] = [];
 
-	setDashboardQuota(text: string) {
-		this.dashboardQuota = text;
+	setDashboardQuota(rows: string[][]) {
+		this.dashboardQuota = rows;
 		const container = this.view.containerEl.querySelector<HTMLElement>(".view-header-title-container");
 		if (!container) return;
 		const badge = container.querySelector<HTMLElement>(".sticky-dashboard-quota");
-		if (!text) {
+		if (!rows.length) {
 			badge?.remove();
 			return;
 		}
-		const label = badge ?? container.createSpan({ cls: "sticky-dashboard-quota" });
-		label.setText(text);
-		label.setAttribute("aria-label", `Dashboard quota: ${text}`);
+		const panel = badge ?? container.createDiv({ cls: "sticky-dashboard-quota" });
+		panel.empty();
+		for (const [index, values] of rows.entries()) {
+			const row = panel.createDiv({ cls: index === 0 ? "sticky-quota-summary" : "sticky-quota-codex" });
+			for (const value of values) {
+				const cell = row.createSpan({ text: value });
+				if (value.startsWith("AG min ")) {
+					cell.setAttribute("aria-label", `Antigravity lowest model remaining: ${value.slice(7)}`);
+				}
+			}
+		}
 	}
 
 	private refreshNoteTitle() {

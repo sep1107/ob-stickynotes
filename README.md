@@ -6,7 +6,7 @@ This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://g
 
 ## Dashboard quota
 
-On macOS, the title bar can show DeepSeek balance and Codex S, Codex C, and Cursor usage from a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is a private access credential. The plugin polls once per minute while a sticky is open and keeps the display in memory.
+On macOS, the title bar can show DeepSeek balance and Codex S, Codex C, and Cursor usage from a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is a private access credential. When Cockpit Tools is running with one saved Antigravity account, AG min shows the lowest remaining model quota in its local cache. The plugin polls once per minute while a sticky is open and keeps the display in memory.
 
 ## Build and install
 

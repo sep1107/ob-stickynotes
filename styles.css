@@ -1221,19 +1221,39 @@ html.sticky-note-window .livesync-status {
     display: none !important;
 }
 
+/* Reserve a separate strip below the title and window actions. */
 .app-container.sticky-note.sticky-note .view-header:has(.sticky-dashboard-quota) {
-    min-height: 70px;
+    min-height: 64px;
+    padding-bottom: 36px;
 }
 
 .app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-dashboard-quota) {
-    flex-direction: column;
-    padding-inline: 50px 70px;
+    padding-bottom: 36px;
 }
 
 .app-container.sticky-note.sticky-note .sticky-dashboard-quota {
-    color: var(--note-text-color, #1a1a1a);
+    position: absolute;
+    inset: auto 8px 2px;
+    display: grid;
+    justify-content: center;
     font-size: 10px;
-    line-height: 12px;
+    line-height: 11px;
     font-variant-numeric: tabular-nums;
-    white-space: pre;
+    white-space: nowrap;
+}
+
+.sticky-dashboard-quota .sticky-quota-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sticky-dashboard-quota .sticky-quota-codex {
+    display: grid;
+    grid-template-columns: 1fr 7ch 7ch;
+    column-gap: 8px;
+}
+
+.sticky-quota-codex span:not(:first-child) {
+    text-align: right;
 }
