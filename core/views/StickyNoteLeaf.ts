@@ -586,20 +586,20 @@ export class StickyNoteLeaf {
 	}
 
 	private titleObserver?: MutationObserver;
-	private cockpitQuota = "";
+	private dashboardQuota = "";
 
-	setCockpitQuota(text: string) {
-		this.cockpitQuota = text;
+	setDashboardQuota(text: string) {
+		this.dashboardQuota = text;
 		const container = this.view.containerEl.querySelector<HTMLElement>(".view-header-title-container");
 		if (!container) return;
-		const badge = container.querySelector<HTMLElement>(".sticky-cockpit-quota");
+		const badge = container.querySelector<HTMLElement>(".sticky-dashboard-quota");
 		if (!text) {
 			badge?.remove();
 			return;
 		}
-		const label = badge ?? container.createSpan({ cls: "sticky-cockpit-quota" });
+		const label = badge ?? container.createSpan({ cls: "sticky-dashboard-quota" });
 		label.setText(text);
-		label.setAttribute("aria-label", `Codex remaining quota: ${text}`);
+		label.setAttribute("aria-label", `Dashboard quota: ${text}`);
 	}
 
 	private refreshNoteTitle() {
@@ -620,7 +620,7 @@ export class StickyNoteLeaf {
 
 		const title = this.resolveHeaderTitle();
 		titleEl.setText(title);
-		this.setCockpitQuota(this.cockpitQuota);
+		this.setDashboardQuota(this.dashboardQuota);
 
 		const expectedTitle = `Simple Sticky Note - ${title}`;
 		this.document.title = expectedTitle;

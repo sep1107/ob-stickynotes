@@ -4,9 +4,9 @@ Floating sticky notes for Obsidian desktop. Open a Markdown file as a pinned win
 
 This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://github.com/rephila/simple-sticky-notes/tree/1.0.7). The macOS changes include background-only transparency, transparent windows when restoring the workspace, and hiding the LiveSync overlay inside sticky windows. In **Colors**, 0% is opaque and moving right increases transparency up to 70%.
 
-## Cockpit Tools quota
+## Dashboard quota
 
-On macOS, the sticky title bar shows the short-window and weekly remaining quota for the account bound to Cockpit Tools' default Codex instance. Keep Cockpit Tools running in Applications. The plugin reads the CLI's cached quota once per minute while sticky notes are open. The badge is hidden when the data is unavailable and stays out of Markdown and plugin settings.
+On macOS, the title bar can show DeepSeek balance and Codex S, Codex C, and Cursor usage from a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is a private access credential. The plugin polls once per minute while a sticky is open and keeps the display in memory.
 
 ## Build and install
 

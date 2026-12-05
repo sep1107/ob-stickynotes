@@ -20,7 +20,7 @@ import {
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
-import { readCockpitQuota } from "core/services/CockpitQuota";
+import { readDashboardQuota } from "core/services/DashboardQuota";
 
 export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
@@ -28,7 +28,7 @@ export default class StickyNotesPlugin extends Plugin {
 	globalSettings!: IPluginSettings;
 	private restoreInProgress = false;
 	private restorePass = 0;
-	private cockpitQuota = "";
+	private dashboardQuota = "";
 	private quotaRequest?: Promise<void>;
 	private unloaded = false;
 
@@ -43,26 +43,26 @@ export default class StickyNotesPlugin extends Plugin {
 		this.addLeafChangeListener();
 		this.addPopoutClosedListener();
 		if (process.platform === "darwin") {
-			this.registerInterval(window.setInterval(() => this.refreshCockpitQuota(), 60_000));
+			this.registerInterval(window.setInterval(() => this.refreshDashboardQuota(), 60_000));
 		}
 	}
 
-	private refreshCockpitQuota() {
+	private refreshDashboardQuota() {
 		if (process.platform !== "darwin" || this.unloaded ||
 			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
-		this.quotaRequest = readCockpitQuota()
+		this.quotaRequest = readDashboardQuota()
 			.catch(() => "")
 			.then(text => {
 				if (this.unloaded) return;
-				this.cockpitQuota = text;
-				StickyNoteLeaf.leafsList.forEach(note => note.setCockpitQuota(text));
+				this.dashboardQuota = text;
+				StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(text));
 			})
 			.finally(() => { this.quotaRequest = undefined; });
 	}
 
 	onunload() {
 		this.unloaded = true;
-		StickyNoteLeaf.leafsList.forEach(note => note.setCockpitQuota(""));
+		StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(""));
 		LoggingService.info("Stiky Notes : plugin UN-loading ....");
 		void this.settingsService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}
@@ -315,8 +315,8 @@ export default class StickyNotesPlugin extends Plugin {
 			savedBounds,
 			isStartupRestore,
 		);
-		stickNoteLeaf.setCockpitQuota(this.cockpitQuota);
-		this.refreshCockpitQuota();
+		stickNoteLeaf.setDashboardQuota(this.dashboardQuota);
+		this.refreshDashboardQuota();
 	}
 
 	private isStickyNoteLive(filePath?: string): boolean {

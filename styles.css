@@ -1221,15 +1221,19 @@ html.sticky-note-window .livesync-status {
     display: none !important;
 }
 
-.app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-cockpit-quota) {
-    flex-direction: column;
-    padding-inline: 66px 94px;
+.app-container.sticky-note.sticky-note .view-header:has(.sticky-dashboard-quota) {
+    min-height: 70px;
 }
 
-.app-container.sticky-note.sticky-note .sticky-cockpit-quota {
+.app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-dashboard-quota) {
+    flex-direction: column;
+    padding-inline: 50px 70px;
+}
+
+.app-container.sticky-note.sticky-note .sticky-dashboard-quota {
     color: var(--note-text-color, #1a1a1a);
     font-size: 10px;
     line-height: 12px;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    white-space: pre;
 }
