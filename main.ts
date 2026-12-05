@@ -20,7 +20,14 @@ import {
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
-import { readDashboardQuota } from "core/services/DashboardQuota";
+import {
+	formatAntigravityQuota,
+	formatDashboardQuota,
+	readAntigravity,
+	readDashboardAccounts,
+	type Account,
+	type AntigravityModel,
+} from "core/services/DashboardQuota";
 
 export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
@@ -29,6 +36,8 @@ export default class StickyNotesPlugin extends Plugin {
 	private restoreInProgress = false;
 	private restorePass = 0;
 	private dashboardQuota: string[][] = [];
+	private dashboardAccounts: Account[] = [];
+	private antigravityModels: AntigravityModel[] = [];
 	private quotaRequest?: Promise<void>;
 	private unloaded = false;
 
@@ -50,14 +59,23 @@ export default class StickyNotesPlugin extends Plugin {
 	private refreshDashboardQuota() {
 		if (process.platform !== "darwin" || this.unloaded ||
 			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
-		this.quotaRequest = readDashboardQuota()
-			.catch(() => [] as string[][])
-			.then(text => {
-				if (this.unloaded) return;
-				this.dashboardQuota = text;
-				StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(text));
-			})
-			.finally(() => { this.quotaRequest = undefined; });
+		const render = () => {
+			if (this.unloaded) return;
+			this.dashboardQuota = this.dashboardAccounts.length || this.antigravityModels.length
+				? formatDashboardQuota(this.dashboardAccounts, formatAntigravityQuota(this.antigravityModels))
+				: [];
+			StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(this.dashboardQuota));
+		};
+		this.quotaRequest = Promise.allSettled([
+			readDashboardAccounts().then(accounts => {
+				this.dashboardAccounts = accounts;
+				render();
+			}),
+			readAntigravity().then(models => {
+				this.antigravityModels = models;
+				render();
+			}),
+		]).then(() => { this.quotaRequest = undefined; });
 	}
 
 	onunload() {
