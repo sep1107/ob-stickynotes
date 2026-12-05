@@ -1254,6 +1254,10 @@ html.sticky-note-window .livesync-status {
 
 .sticky-dashboard-quota .sticky-quota-summary strong {
     color: inherit;
+}
+
+.sticky-dashboard-quota .sticky-quota-summary strong,
+.sticky-dashboard-quota .sticky-quota-codex > span > span {
     font-weight: 700;
 }
 
