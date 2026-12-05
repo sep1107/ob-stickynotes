@@ -1,12 +1,14 @@
 import {
 	Menu,
 	MarkdownView,
+	Platform,
 	Plugin,
 	TFile,
 	WorkspaceLeaf,
 	WorkspaceWindow,
 	setTooltip,
 } from "obsidian";
+import { globalShortcut } from "@electron/remote";
 import { IPluginSettings } from "core/interfaces/PluginSettingsInterface";
 import { type IBackgroundColor } from "core/interfaces/BackgroundColorInterface";
 import { LoggingService } from "core/services/LogginService";
@@ -21,6 +23,8 @@ import {
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
 import { DashboardQuotaRow, readDashboardQuota } from "core/services/DashboardQuota";
+
+const EDIT_PASSTHROUGH_SHORTCUT = "Control+Alt+Command+E";
 
 export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
@@ -39,6 +43,7 @@ export default class StickyNotesPlugin extends Plugin {
 		void this.addSettings();
 		this.addStickyNoteRibbonAction();
 		this.addStickyNoteCommand();
+		if (Platform.isMacOS) this.registerPassThroughControls();
 		this.addStickyNoteMenuOptions();
 		this.addLeafChangeListener();
 		this.addPopoutClosedListener();
@@ -60,9 +65,34 @@ export default class StickyNotesPlugin extends Plugin {
 			.finally(() => { this.quotaRequest = undefined; });
 	}
 
+	private registerPassThroughControls() {
+		const resumeEditing = () => {
+			let lastNote: StickyNoteLeaf | undefined;
+			for (const note of StickyNoteLeaf.leafsList.values()) {
+				if (note.exitReadOnlyPassThrough(true)) lastNote = note;
+			}
+			lastNote?.focusStickyWindow();
+		};
+		this.addCommand({
+			id: "exit-read-only-passthrough",
+			name: "Exit read-only click-through",
+			callback: resumeEditing,
+		});
+		try {
+			if (globalShortcut.register(EDIT_PASSTHROUGH_SHORTCUT, resumeEditing)) {
+				this.register(() => globalShortcut.unregister(EDIT_PASSTHROUGH_SHORTCUT));
+			}
+		} catch (error) {
+			LoggingService.warn(`Sticky note click-through shortcut unavailable: ${String(error)}`);
+		}
+	}
+
 	onunload() {
 		this.unloaded = true;
-		StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota([]));
+		StickyNoteLeaf.leafsList.forEach(note => {
+			note.exitReadOnlyPassThrough();
+			note.setDashboardQuota([]);
+		});
 		LoggingService.info("Stiky Notes : plugin UN-loading ....");
 		void this.settingsService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}

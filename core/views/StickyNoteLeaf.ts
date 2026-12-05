@@ -74,6 +74,7 @@ export class StickyNoteLeaf {
 	mainWindow: Electron.BrowserWindow | undefined;
 	colorPicker: NoteColorPicker | undefined;
 	private viewInitialized = false;
+	private pinBeforePassThrough: boolean | undefined;
 	color: IBackgroundColor = DEFAULT_COLORS[0];
 	textColor = DEFAULT_TEXT_COLOR;
 	opacity = DEFAULT_NOTE_OPACITY;
@@ -108,6 +109,7 @@ export class StickyNoteLeaf {
 	}
 
 	focusStickyWindow() {
+		if (this.pinBeforePassThrough !== undefined) return;
 		if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
 
 		if (this.mainWindow.isMinimized()) {
@@ -737,8 +739,7 @@ export class StickyNoteLeaf {
 
 		this.view
 			.addAction("pen-line", "Edit", () => {
-				this.viewModeAction();
-				this.updateEditButton();
+				this.toggleHeaderEditing();
 			})
 			.addClasses(["edit-button", "sticky-note-button"]);
 
@@ -756,14 +757,47 @@ export class StickyNoteLeaf {
 		this.updateEditButton();
 	}
 
+	private toggleHeaderEditing() {
+		const window = this.mainWindow;
+		if (Platform.isMacOS && window && !window.isDestroyed() &&
+			this.view instanceof MarkdownView && this.view.getMode() === "source") {
+			this.pinBeforePassThrough = window.isAlwaysOnTop();
+			this.viewModeAction("preview");
+			window.setAlwaysOnTop(true, "screen-saver");
+			window.setIgnoreMouseEvents(true);
+			window.setFocusable(false);
+			window.moveTop();
+			this.updatePinButton();
+		} else {
+			this.viewModeAction();
+			this.updateEditButton();
+		}
+	}
+
+	exitReadOnlyPassThrough(edit = false): boolean {
+		const window = this.mainWindow;
+		if (this.pinBeforePassThrough === undefined || !window || window.isDestroyed()) return false;
+
+		window.setIgnoreMouseEvents(false);
+		window.setFocusable(true);
+		window.setAlwaysOnTop(this.pinBeforePassThrough, this.pinBeforePassThrough ? "screen-saver" : "normal");
+		this.pinBeforePassThrough = undefined;
+		if (edit) this.viewModeAction("source");
+		this.updatePinButton();
+		this.updateEditButton();
+		return true;
+	}
+
 	private updateEditButton() {
 		const editButton =
 			this.view.containerEl.querySelector<HTMLElement>(".edit-button");
 		if (!editButton || !(this.view instanceof MarkdownView)) return;
 
 		const isPreview = this.view.getMode() === "preview";
-		setIcon(editButton, isPreview ? "pen-line" : "book-open");
-		setTooltip(editButton, isPreview ? "Edit" : "Reading view");
+		const passThrough = this.pinBeforePassThrough !== undefined;
+		setIcon(editButton, passThrough ? "mouse-pointer-2-off" : isPreview ? "pen-line" : "book-open");
+		setTooltip(editButton, passThrough ? "Read-only click-through · ⌃⌥⌘E to edit"
+			: isPreview ? "Edit" : Platform.isMacOS ? "Read-only click-through" : "Reading view");
 	}
 
 	private closeStickyNote() {
@@ -1058,7 +1092,8 @@ export class StickyNoteLeaf {
 	}
 
 	private viewModeAction(mode?: MarkdownViewModeType) {
-		if (!(this.view instanceof MarkdownView)) return;
+		if (!(this.view instanceof MarkdownView) ||
+			(this.pinBeforePassThrough !== undefined && mode !== "preview")) return;
 
 		const newMode =
 			mode ?? (this.view.getMode() === "source" ? "preview" : "source");
