@@ -1,5 +1,6 @@
 import { DashboardQuotaRow, dashboardQuotaColor } from "core/services/DashboardQuota";
 import {
+	getLanguage,
 	ItemView,
 	MarkdownView,
 	type MarkdownViewModeType,
@@ -795,10 +796,15 @@ export class StickyNoteLeaf {
 
 		const isPreview = this.view.getMode() === "preview";
 		const passThrough = this.pinBeforePassThrough !== undefined;
-		setIcon(editButton, isPreview ? "pen-line" : "book-open");
-		const action = isPreview ? "Edit" : "Reading view";
-		setTooltip(editButton, passThrough ? "Read-only click-through · ⌃⌥⌘E to edit"
-			: Platform.isMacOS ? `${action} · ⌥-click for read-only click-through` : action);
+		const chinese = getLanguage().startsWith("zh");
+		const action = isPreview ? (chinese ? "编辑" : "Edit") : (chinese ? "阅读" : "Read");
+		editButton.setText(passThrough ? (chinese ? "穿透" : "Click-through") : action);
+		const hint = passThrough
+			? (chinese ? "只读穿透 · 按 ⌃⌥⌘E 恢复编辑" : "Read-only click-through · ⌃⌥⌘E to edit")
+			: Platform.isMacOS
+				? `${action} · ${chinese ? "按住 ⌥ 点击进入只读穿透" : "⌥-click for read-only click-through"}`
+				: action;
+		setTooltip(editButton, hint);
 	}
 
 	private closeStickyNote() {

@@ -583,6 +583,16 @@ html.sticky-note-window.sticky-note-window .markdown-preview-sizer {
     padding: 2px;
 }
 
+.app-container.sticky-note.sticky-note .view-actions .edit-button {
+    padding: 2px 5px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    color: var(--text-normal);
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
 .app-container.sticky-note.sticky-note .view-actions .view-action {
     app-region: no-drag;
     -webkit-app-region: no-drag;
