@@ -724,7 +724,7 @@ export class StickyNoteLeaf {
 		if (!(this.view instanceof ItemView)) return;
 
 		this.view
-			.addAction("palette", "Colors", (event) => {
+			.addAction("palette", getLanguage().startsWith("zh") ? "颜色" : "Colors", (event) => {
 				const button = event.currentTarget ?? event.target;
 				if (!isHtmlElement(button)) return;
 				const anchor = button.closest(".view-action") ?? button;
@@ -853,7 +853,8 @@ export class StickyNoteLeaf {
 			this.view.containerEl.querySelector<HTMLElement>(".pin-button");
 		if (!pinButton) return;
 		setIcon(pinButton, isPinned ? "pin-off" : "pin");
-		setTooltip(pinButton, isPinned ? "Unpin" : "Pin");
+		const chinese = getLanguage().startsWith("zh");
+		setTooltip(pinButton, isPinned ? (chinese ? "取消置顶" : "Unpin") : (chinese ? "置顶" : "Pin"));
 	}
 
 	private initColorMenus() {
