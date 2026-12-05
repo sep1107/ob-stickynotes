@@ -20,7 +20,7 @@ import {
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
-import { readDashboardQuota } from "core/services/DashboardQuota";
+import { DashboardQuotaRow, readDashboardQuota } from "core/services/DashboardQuota";
 
 export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
@@ -28,7 +28,7 @@ export default class StickyNotesPlugin extends Plugin {
 	globalSettings!: IPluginSettings;
 	private restoreInProgress = false;
 	private restorePass = 0;
-	private dashboardQuota: string[][] = [];
+	private dashboardQuota: DashboardQuotaRow[] = [];
 	private quotaRequest?: Promise<void>;
 	private unloaded = false;
 

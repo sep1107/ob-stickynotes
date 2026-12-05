@@ -1223,12 +1223,12 @@ html.sticky-note-window .livesync-status {
 
 /* Reserve a separate strip below the title and window actions. */
 .app-container.sticky-note.sticky-note .view-header:has(.sticky-dashboard-quota) {
-    min-height: 86px;
-    padding-bottom: 58px;
+    min-height: 130px;
+    padding-bottom: 102px;
 }
 
 .app-container.sticky-note.sticky-note .view-header-title-container:has(.sticky-dashboard-quota) {
-    padding-bottom: 58px;
+    padding-bottom: 102px;
 }
 
 .app-container.sticky-note.sticky-note .sticky-dashboard-quota {
@@ -1244,7 +1244,7 @@ html.sticky-note-window .livesync-status {
 
 .sticky-dashboard-quota .sticky-quota-codex {
     display: grid;
-    grid-template-columns: 1fr 7ch 7ch;
+    grid-template-columns: 1fr 12ch 12ch;
     column-gap: 8px;
 }
 
@@ -1257,8 +1257,14 @@ html.sticky-note-window .livesync-status {
 }
 
 .sticky-dashboard-quota .sticky-quota-summary strong,
-.sticky-dashboard-quota .sticky-quota-codex > span > span {
+.sticky-dashboard-quota .sticky-quota-codex > span > span:not(.sticky-quota-reset) {
     font-weight: 700;
+}
+
+.sticky-quota-reset {
+    display: block;
+    font-size: 9px;
+    opacity: 0.75;
 }
 
 .theme-dark .sticky-dashboard-quota .sticky-quota-high { color: #66e2a3; }

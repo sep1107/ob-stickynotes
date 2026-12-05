@@ -1,4 +1,4 @@
-import { dashboardQuotaColor } from "core/services/DashboardQuota";
+import { DashboardQuotaRow, dashboardQuotaColor } from "core/services/DashboardQuota";
 import {
 	ItemView,
 	MarkdownView,
@@ -587,9 +587,9 @@ export class StickyNoteLeaf {
 	}
 
 	private titleObserver?: MutationObserver;
-	private dashboardQuota: string[][] = [];
+	private dashboardQuota: DashboardQuotaRow[] = [];
 
-	setDashboardQuota(rows: string[][]) {
+	setDashboardQuota(rows: DashboardQuotaRow[]) {
 		this.dashboardQuota = rows;
 		const container = this.view.containerEl.querySelector<HTMLElement>(".view-header-title-container");
 		if (!container) return;
@@ -600,30 +600,32 @@ export class StickyNoteLeaf {
 		}
 		const panel = badge ?? container.createDiv({ cls: "sticky-dashboard-quota" });
 		panel.empty();
-		for (const [index, values] of rows.entries()) {
-			const row = panel.createDiv({ cls: index === 0 ? "sticky-quota-summary" : "sticky-quota-codex" });
-			if (index === 0) {
-				row.appendText(`${values[0]} `);
+		for (const values of rows) {
+			const [label] = values;
+			if (values.length === 2) {
+				const row = panel.createDiv({ cls: "sticky-quota-summary" });
+				row.appendText(`${label} `);
 				row.createEl("strong", { text: values[1] });
 				continue;
 			}
-			for (const value of values) {
+
+			const row = panel.createDiv({ cls: "sticky-quota-codex" });
+			const name = row.createSpan({ text: label });
+			if (label === "AG Gemini" || label === "AG 3P") {
+				name.setAttribute("aria-label", label === "AG Gemini"
+					? "Antigravity Gemini remaining" : "Antigravity third-party models remaining");
+			}
+			for (const metric of [values[1], values[2]]) {
 				const cell = row.createSpan();
-				const percentage = /^(5H|7D) (.+%)$/.exec(value);
-				if (percentage) {
-					const [, period, amount] = percentage;
-					cell.appendText(`${period} `);
-					cell.createSpan({
-						text: amount,
-						cls: `sticky-quota-${dashboardQuotaColor(values[0], Number(amount.slice(0, -1)))}`,
-					});
-				} else {
-					cell.setText(value);
-				}
-				if (value === "AG Gemini" || value === "AG 3P") {
-					cell.setAttribute("aria-label", value === "AG Gemini"
-						? "Antigravity Gemini remaining" : "Antigravity third-party models remaining");
-				}
+				cell.appendText(`${metric.period} `);
+				const cls = metric.percentage === "—" ? undefined
+					: `sticky-quota-${dashboardQuotaColor(label, Number(metric.percentage.slice(0, -1)))}`;
+				cell.createSpan({ cls, text: metric.percentage });
+				cell.createSpan({
+					cls: "sticky-quota-reset",
+					text: metric.reset,
+					attr: { "aria-label": `${metric.period} reset: ${metric.reset}` },
+				});
 			}
 		}
 	}

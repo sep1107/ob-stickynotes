@@ -4,7 +4,7 @@ import { promises as fs } from "fs";
 import { homedir } from "os";
 import { join } from "path";
 
-type Metric = { used?: number | null };
+type Metric = { used?: number | null; reset?: string | null };
 type Account = {
 	source?: string;
 	name?: string;
@@ -12,6 +12,15 @@ type Account = {
 	five_hour?: Metric;
 	seven_day?: Metric;
 };
+
+type QuotaWindow = { period: "5H" | "7D"; percentage: string; reset: string };
+export type DashboardQuotaRow = [label: string, balance: string] |
+	[label: string, short: QuotaWindow, weekly: QuotaWindow];
+
+function quotaWindow(period: QuotaWindow["period"], percentage: string, metric?: Metric): QuotaWindow {
+	const reset = metric?.reset;
+	return { period, percentage, reset: typeof reset === "string" && /^\d{2}-\d{2} \d{2}:\d{2}$/.test(reset) ? reset : "—" };
+}
 
 function used(metric?: Metric): string {
 	const value = metric?.used;
@@ -33,19 +42,23 @@ export function dashboardQuotaColor(label: string, displayedPercent: number): st
 	return "low";
 }
 
-export function formatDashboardQuota(accounts: Account[]): string[][] {
-	const codex = (label: string) => {
+export function formatDashboardQuota(accounts: Account[]): DashboardQuotaRow[] {
+	const codex = (label: string): DashboardQuotaRow => {
 		const account = accounts.find(a => a.source === "codex" &&
 			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
-		return [`Codex ${label}`, `5H ${used(account?.five_hour)}`, `7D ${used(account?.seven_day)}`];
+		return [`Codex ${label}`,
+			quotaWindow("5H", used(account?.five_hour), account?.five_hour),
+			quotaWindow("7D", used(account?.seven_day), account?.seven_day)];
 	};
 	const ds = accounts.find(a => a.source === "deepseek")?.summary?.replace(/^Balance\s*/i, "").trim();
 	const balance = ds && /^[¥￥$€]?\s*[\d,.]+(?:\s*(?:CNY|USD|EUR|元))?$/i.test(ds) ? ds : "—";
 	const remaining = (metric?: Metric) =>
 		typeof metric?.used === "number" ? used({ used: 100 - metric.used }) : "—";
-	const antigravity = (name: string) => {
+	const antigravity = (name: string): DashboardQuotaRow => {
 		const row = accounts.find(a => a.source === "antigravity" && a.name === name);
-		return [name, `5H ${remaining(row?.five_hour)}`, `7D ${remaining(row?.seven_day)}`];
+		return [name,
+			quotaWindow("5H", remaining(row?.five_hour), row?.five_hour),
+			quotaWindow("7D", remaining(row?.seven_day), row?.seven_day)];
 	};
 	return [
 		["DeepSeek", balance],
@@ -56,7 +69,7 @@ export function formatDashboardQuota(accounts: Account[]): string[][] {
 	];
 }
 
-export async function readDashboardQuota(): Promise<string[][]> {
+export async function readDashboardQuota(): Promise<DashboardQuotaRow[]> {
 	const config = join(homedir(), "Library", "Application Support", "ob-stickynotes-widget-url");
 	const url = new URL((await fs.readFile(config, "utf8")).trim());
 	if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
