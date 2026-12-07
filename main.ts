@@ -8,7 +8,8 @@ import {
 	WorkspaceWindow,
 	setTooltip,
 } from "obsidian";
-import { globalShortcut } from "@electron/remote";
+import { globalShortcut, powerMonitor } from "@electron/remote";
+import { clearInterval as clearNodeInterval, setInterval as setNodeInterval } from "timers";
 import { IPluginSettings } from "core/interfaces/PluginSettingsInterface";
 import { type IBackgroundColor } from "core/interfaces/BackgroundColorInterface";
 import { LoggingService } from "core/services/LogginService";
@@ -48,7 +49,12 @@ export default class StickyNotesPlugin extends Plugin {
 		this.addLeafChangeListener();
 		this.addPopoutClosedListener();
 		if (process.platform === "darwin") {
-			this.registerInterval(window.setInterval(() => this.refreshDashboardQuota(), 60_000));
+			const refreshQuota = () => this.refreshDashboardQuota();
+			// The main workspace can be hidden while a pinned sticky stays visible.
+			const timer = setNodeInterval(refreshQuota, 60_000);
+			this.register(() => clearNodeInterval(timer));
+			powerMonitor.on("resume", refreshQuota);
+			this.register(() => powerMonitor.removeListener("resume", refreshQuota));
 		}
 	}
 
