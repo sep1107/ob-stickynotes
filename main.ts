@@ -9,7 +9,7 @@ import {
 	setTooltip,
 } from "obsidian";
 import { globalShortcut, powerMonitor } from "@electron/remote";
-import { clearInterval as clearNodeInterval, setInterval as setNodeInterval } from "timers";
+import { clearTimeout as clearNodeTimeout, setTimeout as setNodeTimeout } from "timers";
 import { IPluginSettings } from "core/interfaces/PluginSettingsInterface";
 import { type IBackgroundColor } from "core/interfaces/BackgroundColorInterface";
 import { LoggingService } from "core/services/LogginService";
@@ -23,7 +23,7 @@ import {
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
-import { DashboardQuotaRow, readDashboardQuota } from "core/services/DashboardQuota";
+import { DashboardQuotaRow, DEFAULT_REFRESH_MINUTES, readDashboardQuota } from "core/services/DashboardQuota";
 
 const EDIT_PASSTHROUGH_SHORTCUT = "Control+Alt+Command+E";
 
@@ -35,6 +35,8 @@ export default class StickyNotesPlugin extends Plugin {
 	private restorePass = 0;
 	private dashboardQuota: DashboardQuotaRow[] = [];
 	private quotaRequest?: Promise<void>;
+	private quotaTimer?: ReturnType<typeof setNodeTimeout>;
+	private quotaRefreshMinutes = DEFAULT_REFRESH_MINUTES;
 	private unloaded = false;
 
 	async onload() {
@@ -51,19 +53,29 @@ export default class StickyNotesPlugin extends Plugin {
 		if (process.platform === "darwin") {
 			const refreshQuota = () => this.refreshDashboardQuota();
 			// The main workspace can be hidden while a pinned sticky stays visible.
-			const timer = setNodeInterval(refreshQuota, 60_000);
-			this.register(() => clearNodeInterval(timer));
+			this.scheduleDashboardQuota();
+			this.register(() => clearNodeTimeout(this.quotaTimer));
 			powerMonitor.on("resume", refreshQuota);
 			this.register(() => powerMonitor.removeListener("resume", refreshQuota));
 		}
+	}
+
+	private scheduleDashboardQuota() {
+		clearNodeTimeout(this.quotaTimer);
+		this.quotaTimer = setNodeTimeout(() => {
+			this.scheduleDashboardQuota();
+			this.refreshDashboardQuota();
+		}, this.quotaRefreshMinutes * 60_000);
 	}
 
 	private refreshDashboardQuota() {
 		if (process.platform !== "darwin" || this.unloaded ||
 			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
 		this.quotaRequest = readDashboardQuota()
-			.then(rows => {
+			.then(({ rows, refreshMinutes }) => {
 				if (this.unloaded) return;
+				this.quotaRefreshMinutes = refreshMinutes;
+				this.scheduleDashboardQuota();
 				this.dashboardQuota = rows;
 				StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(rows));
 			})

@@ -71,11 +71,18 @@ export function formatDashboardQuota(accounts: Account[]): DashboardQuotaRow[] {
 	];
 }
 
-export async function readDashboardQuota(): Promise<DashboardQuotaRow[]> {
+export const DEFAULT_REFRESH_MINUTES = 15;
+
+export function widgetRefreshMinutes(value: unknown): number {
+	return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1440
+		? value : DEFAULT_REFRESH_MINUTES;
+}
+
+export async function readDashboardQuota(): Promise<{ rows: DashboardQuotaRow[]; refreshMinutes: number }> {
 	const config = join(homedir(), "Library", "Application Support", "ob-stickynotes-widget-url");
 	const url = new URL((await fs.readFile(config, "utf8")).trim());
 	if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
-		!/^\/widget\/[a-z0-9_-]+\/[a-f0-9]+\.json$/.test(url.pathname)) return [];
+		!/^\/widget\/[a-z0-9_-]+\/[a-f0-9]+\.json$/.test(url.pathname)) return { rows: [], refreshMinutes: DEFAULT_REFRESH_MINUTES };
 
 	// Pass the private URL over stdin so it never appears in the process arguments.
 	const request = promisify(execFile)("/usr/bin/curl", [
@@ -88,7 +95,10 @@ export async function readDashboardQuota(): Promise<DashboardQuotaRow[]> {
 	stdin?.on("error", () => {});
 	stdin?.end(`url = "${url.href}"\n`);
 	const { stdout } = await request;
-	if (!stdout) return [];
-	const data = JSON.parse(stdout) as { accounts?: Account[] };
-	return Array.isArray(data.accounts) && data.accounts.length ? formatDashboardQuota(data.accounts) : [];
+	if (!stdout) return { rows: [], refreshMinutes: DEFAULT_REFRESH_MINUTES };
+	const data = JSON.parse(stdout) as { accounts?: Account[]; refresh_minutes?: unknown };
+	return {
+		rows: Array.isArray(data.accounts) && data.accounts.length ? formatDashboardQuota(data.accounts) : [],
+		refreshMinutes: widgetRefreshMinutes(data.refresh_minutes),
+	};
 }
