@@ -26,7 +26,9 @@ import {
 } from "core/constants/defaultTextColorSettings";
 import { getRandomHexColor } from "core/utils/colorUtils";
 import { PinOptions } from "core/enums/pinOptionEnum";
-import { FolderSuggest } from "./FolderSuggestInput";
+import { QuotaDisplayMode } from "core/enums/quotaDisplayModeEnum";
+import { normalizeVaultNotePath } from "core/services/DashboardQuota";
+import { FolderSuggest, MarkdownFileSuggest } from "./FolderSuggestInput";
 
 const SIZE_LABELS: Record<SizeOptions, string> = {
 	[SizeOptions.DEFAULT]: `Fixed preset (${DEFAULT_WIDTH}×${DEFAULT_HEIGHT})`,
@@ -40,7 +42,15 @@ const PIN_LABELS: Record<PinOptions, string> = {
 	[PinOptions.REMEMBER_LAST]: "Remember last (this session)",
 };
 
+const QUOTA_DISPLAY_LABELS: Record<QuotaDisplayMode, string> = {
+	[QuotaDisplayMode.FIRST]: "First open sticky note",
+	[QuotaDisplayMode.SPECIFIED]: "Specific note",
+	[QuotaDisplayMode.ALL]: "All sticky notes",
+	[QuotaDisplayMode.OFF]: "Hidden",
+};
+
 export class StickyNotesSettingsTab extends PluginSettingTab {
+	stickyPlugin: StickyNotesPlugin;
 	settingService: SettingService;
 	dimensionsSettingComponent: TextComponent | undefined;
 	resizableSettingComponent: ToggleComponent | undefined;
@@ -51,6 +61,7 @@ export class StickyNotesSettingsTab extends PluginSettingTab {
 		settingService: SettingService,
 	) {
 		super(app, plugin);
+		this.stickyPlugin = plugin;
 		this.settingService = settingService;
 	}
 
@@ -124,6 +135,66 @@ export class StickyNotesSettingsTab extends PluginSettingTab {
 						});
 					}),
 			);
+
+		new Setting(this.containerEl)
+			.setName("Dashboard quota display")
+			.setDesc(
+				"Choose which sticky note shows the macOS dashboard quota header; other sticky notes stay plain.",
+			)
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions(
+						Object.fromEntries(
+							Object.values(QuotaDisplayMode).map((value) => [
+								value,
+								QUOTA_DISPLAY_LABELS[value],
+							]),
+						),
+					)
+					.setValue(this.settings.quotaDisplayMode)
+					.onChange(async (value) => {
+						await this.settingService.updateSettings({
+							quotaDisplayMode: value as QuotaDisplayMode,
+						});
+						this.stickyPlugin.syncDashboardQuota();
+						this.rerenderSettings();
+					}),
+			);
+
+		if (this.settings.quotaDisplayMode === QuotaDisplayMode.SPECIFIED) {
+			new Setting(this.containerEl)
+				.setName("Dashboard quota note")
+				.setDesc(
+					"Vault Markdown file that displays the dashboard quota header.",
+				)
+				.addText((text) => {
+					text
+						.setPlaceholder("Example: Sticky Notes/Dashboard.md")
+						.setValue(this.settings.quotaNotePath)
+						.onChange(async (value) => {
+							await this.settingService.updateSettings({
+								quotaNotePath: normalizeVaultNotePath(value),
+							});
+							this.stickyPlugin.syncDashboardQuota();
+						});
+
+					new MarkdownFileSuggest(
+						this.app,
+						text.inputEl,
+						(file) => {
+							void this.settingService
+								.updateSettings({
+									quotaNotePath: file.path,
+								})
+								.then(() => {
+									this.stickyPlugin.syncDashboardQuota();
+								});
+							text.setValue(file.path);
+						},
+						() => this.settings.newStickyNotePath,
+					);
+				});
+		}
 
 		new Setting(this.containerEl)
 			.setName("Show in taskbar")

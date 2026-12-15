@@ -6,6 +6,7 @@ import {
 	DEFAULT_TEXT_COLORS,
 	type ITextColorOption,
 } from "core/constants/defaultTextColorSettings";
+import { QuotaDisplayMode } from "core/enums/quotaDisplayModeEnum";
 import { LoggingService } from "./LogginService";
 import type StickyNotesPlugin from "main";
 import { type StickyNoteLeaf } from "core/views/StickyNoteLeaf";
@@ -61,16 +62,19 @@ export class SettingService {
 	}
 
 	async updateWorkspaceNotes(leafsList: Map<string, StickyNoteLeaf>) {
+		if (this.plugin.isRestoringWorkspace?.()) return;
 		await this.updateSettings({
-			workspaceNotes: Array.from(leafsList.values()).map((sn) => ({
-				id: sn.leaf.id,
-				noteKey: sn.title,
-				color: sn.color,
-				textColor: sn.textColor,
-				filePath: sn.activeFile?.path,
-				opacity: sn.opacity,
-				bounds: sn.getWindowBounds(),
-			})),
+			workspaceNotes: Array.from(leafsList.values())
+				.filter((sn) => !!sn.activeFile?.path)
+				.map((sn) => ({
+					id: sn.leaf.id,
+					noteKey: sn.title,
+					color: sn.color,
+					textColor: sn.textColor,
+					filePath: sn.activeFile?.path,
+					opacity: sn.opacity,
+					bounds: sn.getWindowBounds(),
+				})),
 		});
 	}
 
@@ -102,6 +106,15 @@ export class SettingService {
 			defaultOpacity: this.clampOpacity(
 				partial.defaultOpacity ?? DEFAULT_SETTINGS.defaultOpacity,
 			),
+			quotaDisplayMode: Object.values(QuotaDisplayMode).includes(
+				partial.quotaDisplayMode as QuotaDisplayMode,
+			)
+				? (partial.quotaDisplayMode as QuotaDisplayMode)
+				: DEFAULT_SETTINGS.quotaDisplayMode,
+			quotaNotePath:
+				typeof partial.quotaNotePath === "string"
+					? partial.quotaNotePath.trim()
+					: DEFAULT_SETTINGS.quotaNotePath,
 		};
 
 		this._settings = merged;

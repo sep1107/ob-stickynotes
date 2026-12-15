@@ -6,24 +6,33 @@ import {
 	TFile,
 	WorkspaceLeaf,
 	WorkspaceWindow,
+	getLanguage,
 	setTooltip,
 } from "obsidian";
 import { globalShortcut, powerMonitor } from "@electron/remote";
 import { clearTimeout as clearNodeTimeout, setTimeout as setNodeTimeout } from "timers";
 import { IPluginSettings } from "core/interfaces/PluginSettingsInterface";
 import { type IBackgroundColor } from "core/interfaces/BackgroundColorInterface";
+import { QuotaDisplayMode } from "core/enums/quotaDisplayModeEnum";
 import { LoggingService } from "core/services/LogginService";
 import { SettingService } from "core/services/SettingService";
 import { StickyNoteLeaf } from "core/views/StickyNoteLeaf";
 import { StickyNotesSettingsTab } from "core/views/StickyNotesSettingsTab";
 import { MarkdownService } from "core/services/MarkdownService";
+import { buildNewStickyNotePath } from "core/utils/newNoteDefaults";
 import {
 	findPopoutLeafForFile,
 	isStickyNoteAlreadyOpen as isFileAlreadyOpen,
 } from "core/utils/restoreLogic";
 import type { IStickyNoteBounds } from "core/interfaces/WorkspaceStickyNoteInterface";
 
-import { DashboardQuotaRow, DEFAULT_REFRESH_MINUTES, readDashboardQuota } from "core/services/DashboardQuota";
+import {
+	DashboardQuotaRow,
+	DEFAULT_REFRESH_MINUTES,
+	normalizeVaultNotePath,
+	readDashboardQuota,
+	selectQuotaNoteKeys,
+} from "core/services/DashboardQuota";
 
 const EDIT_PASSTHROUGH_SHORTCUT = "Control+Alt+Command+E";
 
@@ -50,6 +59,7 @@ export default class StickyNotesPlugin extends Plugin {
 		this.addStickyNoteMenuOptions();
 		this.addLeafChangeListener();
 		this.addPopoutClosedListener();
+		this.addVaultRenameListener();
 		if (process.platform === "darwin") {
 			const refreshQuota = () => this.refreshDashboardQuota();
 			// The main workspace can be hidden while a pinned sticky stays visible.
@@ -68,19 +78,56 @@ export default class StickyNotesPlugin extends Plugin {
 		}, this.quotaRefreshMinutes * 60_000);
 	}
 
+	isRestoringWorkspace(): boolean {
+		return this.restoreInProgress;
+	}
+
+	private getQuotaTargetKeys(): Set<string> {
+		if (!this.settingsService?.settings) return new Set();
+		const notes = Array.from(StickyNoteLeaf.leafsList.entries()).map(
+			([key, note]) => ({
+				key,
+				filePath: note.activeFile?.path,
+			}),
+		);
+		const { quotaDisplayMode, quotaNotePath } = this.settingsService.settings;
+		return selectQuotaNoteKeys(notes, quotaDisplayMode, quotaNotePath);
+	}
+
+	syncDashboardQuota() {
+		if (process.platform !== "darwin") return;
+		const targetKeys = this.getQuotaTargetKeys();
+		StickyNoteLeaf.leafsList.forEach((note, key) => {
+			note.setDashboardQuota(
+				targetKeys.has(key) ? this.dashboardQuota : [],
+			);
+		});
+		if (targetKeys.size > 0 && !this.dashboardQuota.length) {
+			this.refreshDashboardQuota();
+		}
+	}
+
 	private refreshDashboardQuota() {
-		if (process.platform !== "darwin" || this.unloaded ||
-			this.quotaRequest || !StickyNoteLeaf.leafsList.size) return;
+		if (
+			process.platform !== "darwin" ||
+			this.unloaded ||
+			this.quotaRequest ||
+			!this.getQuotaTargetKeys().size
+		) {
+			return;
+		}
 		this.quotaRequest = readDashboardQuota()
 			.then(({ rows, refreshMinutes }) => {
 				if (this.unloaded) return;
 				this.quotaRefreshMinutes = refreshMinutes;
 				this.scheduleDashboardQuota();
 				this.dashboardQuota = rows;
-				StickyNoteLeaf.leafsList.forEach(note => note.setDashboardQuota(rows));
+				this.syncDashboardQuota();
 			})
 			.catch(() => {})
-			.finally(() => { this.quotaRequest = undefined; });
+			.finally(() => {
+				this.quotaRequest = undefined;
+			});
 	}
 
 	private registerPassThroughControls() {
@@ -116,7 +163,10 @@ export default class StickyNotesPlugin extends Plugin {
 	}
 
 	private destroyAllStickyNotes() {
-		StickyNoteLeaf.leafsList.forEach((l) => l.leaf.detach());
+		StickyNoteLeaf.leafsList.forEach((l) => {
+			l.cleanupOnClose();
+			l.leaf.detach();
+		});
 		StickyNoteLeaf.leafsList.clear();
 		void this.settingsService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}
@@ -140,6 +190,21 @@ export default class StickyNotesPlugin extends Plugin {
 			icon: "copy-x",
 			callback: () => this.destroyAllStickyNotes(),
 		});
+		if (Platform.isMacOS) {
+			this.addCommand({
+				id: "set-quota-sticky-note",
+				name: "Set active note as quota sticky note",
+				icon: "gauge",
+				checkCallback: (checking) => {
+					const file = this.app.workspace.getActiveFile();
+					if (!file) return false;
+					if (!checking) {
+						void this.toggleDesignatedQuotaNote(file);
+					}
+					return true;
+				},
+			});
+		}
 	}
 
 	private addStickyNoteRibbonAction() {
@@ -173,6 +238,52 @@ export default class StickyNotesPlugin extends Plugin {
 				.setIcon("sticky-note")
 				.onClick(() => void this.openStickyNotePopup(file));
 		});
+		if (Platform.isMacOS && file) {
+			const chinese = getLanguage().startsWith("zh");
+			const isDesignated =
+				this.settingsService.settings.quotaDisplayMode ===
+					QuotaDisplayMode.SPECIFIED &&
+				normalizeVaultNotePath(this.settingsService.settings.quotaNotePath) ===
+					file.path;
+			menu.addItem((item) => {
+				item.setTitle(
+					isDesignated
+						? chinese
+							? "取消指定额度看板（恢复仅首张显示）"
+							: "Reset dashboard quota to first sticky note"
+						: chinese
+							? "设为额度看板便签"
+							: "Set as quota sticky note",
+				)
+					.setIcon("gauge")
+					.onClick(() => void this.toggleDesignatedQuotaNote(file));
+			});
+		}
+	}
+
+	private async toggleDesignatedQuotaNote(file: TFile) {
+		const isDesignated =
+			this.settingsService.settings.quotaDisplayMode ===
+				QuotaDisplayMode.SPECIFIED &&
+			normalizeVaultNotePath(this.settingsService.settings.quotaNotePath) ===
+				file.path;
+		if (isDesignated) {
+			await this.settingsService.updateSettings({
+				quotaDisplayMode: QuotaDisplayMode.FIRST,
+			});
+			this.syncDashboardQuota();
+			return;
+		}
+
+		await this.settingsService.updateSettings({
+			quotaDisplayMode: QuotaDisplayMode.SPECIFIED,
+			quotaNotePath: file.path,
+		});
+		if (this.isStickyNoteLive(file.path)) {
+			this.syncDashboardQuota();
+		} else {
+			await this.openStickyNotePopup(file);
+		}
 	}
 
 	private addServices() {
@@ -193,12 +304,45 @@ export default class StickyNotesPlugin extends Plugin {
 			"window-close",
 			(win: WorkspaceWindow, _window: Window) => {
 				const noteId = win.doc.documentElement.getAttribute("note-id");
-				if (noteId) {
+				if (noteId && StickyNoteLeaf.leafsList.has(noteId)) {
+					const closed = StickyNoteLeaf.leafsList.get(noteId);
+					closed?.cleanupOnClose();
 					StickyNoteLeaf.leafsList.delete(noteId);
+					void this.settingsService.updateWorkspaceNotes(
+						StickyNoteLeaf.leafsList,
+					);
+					this.syncDashboardQuota();
 				}
 			},
 		);
 		this.registerEvent(closeEvent);
+	}
+
+	private addVaultRenameListener() {
+		const renameEvent = this.app.vault.on("rename", (file, oldPath) => {
+			if (!(file instanceof TFile)) return;
+			for (const note of StickyNoteLeaf.leafsList.values()) {
+				if (note.activeFile === file || note.activeFile?.path === file.path) {
+					note.refreshHeaderForFile();
+				}
+			}
+			const savedQuotaPath = normalizeVaultNotePath(
+				this.settingsService.settings.quotaNotePath,
+			);
+			if (savedQuotaPath && savedQuotaPath === normalizeVaultNotePath(oldPath)) {
+				void this.settingsService
+					.updateSettings({ quotaNotePath: file.path })
+					.then(() => this.syncDashboardQuota());
+			} else {
+				this.syncDashboardQuota();
+			}
+			if (StickyNoteLeaf.leafsList.size > 0) {
+				void this.settingsService.updateWorkspaceNotes(
+					StickyNoteLeaf.leafsList,
+				);
+			}
+		});
+		this.registerEvent(renameEvent);
 	}
 
 	private addOnLayoutReadListener() {
@@ -236,6 +380,7 @@ export default class StickyNotesPlugin extends Plugin {
 
 		this.restoreInProgress = true;
 		this.restorePass++;
+		let restoredAny = false;
 
 		try {
 			if (initialDelayMs > 0) {
@@ -287,6 +432,7 @@ export default class StickyNotesPlugin extends Plugin {
 						savedNote.bounds ?? null,
 						true,
 					);
+					restoredAny = true;
 					await new Promise((resolve) => window.setTimeout(resolve, 250));
 					continue;
 				}
@@ -300,12 +446,19 @@ export default class StickyNotesPlugin extends Plugin {
 					savedNote.bounds ?? null,
 					true,
 				);
+				restoredAny = true;
 				// Obsidian restores an opaque popout before the plugin starts.
 				if (existingPopout && this.isStickyNoteLive(path)) existingPopout.detach();
 				await new Promise((resolve) => window.setTimeout(resolve, 250));
 			}
 		} finally {
 			this.restoreInProgress = false;
+			if (restoredAny && StickyNoteLeaf.leafsList.size > 0) {
+				await this.settingsService.updateWorkspaceNotes(
+					StickyNoteLeaf.leafsList,
+				);
+			}
+			this.syncDashboardQuota();
 		}
 	}
 
@@ -363,7 +516,7 @@ export default class StickyNotesPlugin extends Plugin {
 			savedBounds,
 			isStartupRestore,
 		);
-		stickNoteLeaf.setDashboardQuota(this.dashboardQuota);
+		this.syncDashboardQuota();
 		this.refreshDashboardQuota();
 	}
 
@@ -398,27 +551,41 @@ export default class StickyNotesPlugin extends Plugin {
 	}
 
 	private async createNewStickyNote() {
-		await this.openStickyNotePopup(null);
+		const file = await this.createStickyNoteFile();
+		if (!file) return;
+		await this.openStickyNotePopup(file);
 	}
 
-	private async ensureNoteFile(file: TFile | null): Promise<TFile | null> {
-		if (file) return file;
+	private async createStickyNoteFile(): Promise<TFile | null> {
+		const folder = this.settingsService.settings.newStickyNotePath
+			.trim()
+			.replace(/^\/+|\/+$/g, "");
+		const vault = this.markdownService.plugin.app.vault;
+		if (folder && !vault.getAbstractFileByPath(folder)) {
+			try {
+				await vault.createFolder(folder);
+			} catch {
+				// Folder may already exist.
+			}
+		}
 
-		const now = new Date();
-		const datePart = now.toDateString();
-		const timePart = now.toTimeString().split(" ")[0].replace(/:/g, "'");
-		const formattedName = `${datePart} ${timePart}`;
-		const folder = this.settingsService.settings.newStickyNotePath.trim();
-		const notePath = folder
-			? `${folder}/${formattedName}.md`
-			: `${formattedName}.md`;
+		const notePath = buildNewStickyNotePath(
+			folder,
+			new Date(),
+			(candidate) => !!vault.getAbstractFileByPath(candidate),
+		);
 
 		try {
-			return await this.markdownService.plugin.app.vault.create(notePath, "");
+			return await vault.create(notePath, "");
 		} catch {
 			LoggingService.warn(`Unable to create sticky note file at ${notePath}`);
 			return null;
 		}
+	}
+
+	private async ensureNoteFile(file: TFile | null): Promise<TFile | null> {
+		if (file) return file;
+		return this.createStickyNoteFile();
 	}
 
 	private async waitForPopoutReady(
@@ -502,18 +669,28 @@ export default class StickyNotesPlugin extends Plugin {
 		if (process.platform !== "darwin") return this.app.workspace.openPopoutLeaf({size});
 
 		// Electron needs the transparent option at native window creation.
-		const open = window.open;
-		window.open = function (url, target, features) {
-			if (url === "about:blank" && features?.startsWith("token=")) {
-				const options = features.split(",").filter(option => !option.startsWith("background="));
-				features = [...options, "background=#00000000", "transparent=true"].join(",");
-			}
-			return open.call(this, url, target, features);
-		};
+		const windows = new Set<Window>([window]);
+		if (typeof activeWindow !== "undefined" && activeWindow) {
+			windows.add(activeWindow);
+		}
+		const originals = new Map<Window, Window["open"]>();
+		for (const host of windows) {
+			const open = host.open;
+			originals.set(host, open);
+			host.open = function (url, target, features) {
+				if (url === "about:blank" && features?.startsWith("token=")) {
+					const options = features.split(",").filter(option => !option.startsWith("background="));
+					features = [...options, "background=#00000000", "transparent=true"].join(",");
+				}
+				return open.call(this, url, target, features);
+			};
+		}
 		try {
 			return this.app.workspace.openPopoutLeaf({size});
 		} finally {
-			window.open = open;
+			for (const [host, open] of originals) {
+				host.open = open;
+			}
 		}
 	}
 

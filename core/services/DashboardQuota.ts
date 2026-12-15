@@ -3,6 +3,7 @@ import { promisify } from "util";
 import { promises as fs } from "fs";
 import { homedir } from "os";
 import { join } from "path";
+import { QuotaDisplayMode } from "core/enums/quotaDisplayModeEnum";
 
 type Metric = { used?: number | null; reset?: string | null };
 type Account = {
@@ -16,6 +17,41 @@ type Account = {
 type QuotaWindow = { period: "5H" | "7D"; percentage: string; reset: string };
 export type DashboardQuotaRow = [label: string, summary: { balance: string; build: string; web: string }] |
 	[label: string, short: QuotaWindow, weekly: QuotaWindow];
+
+export interface QuotaCandidateNote {
+	key: string;
+	filePath?: string;
+}
+
+export function normalizeVaultNotePath(path: string): string {
+	return path.trim().replace(/^\/+/, "");
+}
+
+export function selectQuotaNoteKeys(
+	notes: ReadonlyArray<QuotaCandidateNote>,
+	mode: QuotaDisplayMode,
+	quotaNotePath = "",
+): Set<string> {
+	if (mode === QuotaDisplayMode.OFF || !notes.length) {
+		return new Set();
+	}
+	if (mode === QuotaDisplayMode.ALL) {
+		return new Set(notes.map((note) => note.key));
+	}
+	if (mode === QuotaDisplayMode.SPECIFIED) {
+		const targetPath = normalizeVaultNotePath(quotaNotePath);
+		if (!targetPath) {
+			return new Set([notes[0].key]);
+		}
+		const matched = notes.find(
+			(note) =>
+				note.filePath !== undefined &&
+				normalizeVaultNotePath(note.filePath) === targetPath,
+		);
+		return matched ? new Set([matched.key]) : new Set();
+	}
+	return new Set([notes[0].key]);
+}
 
 function quotaWindow(period: QuotaWindow["period"], percentage: string, metric?: Metric): QuotaWindow {
 	const reset = metric?.reset;

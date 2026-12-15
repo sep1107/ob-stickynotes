@@ -6,7 +6,7 @@ This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://g
 
 ## Dashboard quota
 
-On macOS, the title bar reads DeepSeek balance, Grok Build/Web available and total accounts (Grok2API pool), Codex S and C usage, and Antigravity Gemini and third-party remaining quota through a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is private. The plugin polls at the interval advertised by the Widget (15 minutes by default) while a sticky is open, including when the main workspace is in the background, and refreshes on wake. It keeps the display in memory. Quota percentages are bold and use Cockpit Tools colors and provider-specific thresholds based on remaining quota, while Codex continues to display used percentages. Each 5H and 7D percentage has its Widget reset time underneath when available. The DeepSeek balance is bold and uses the standard text color.
+On macOS, the title bar reads DeepSeek balance, Grok Build/Web available and total accounts (Grok2API pool), Codex S and C usage, and Antigravity Gemini and third-party remaining quota through a compatible remote e-ink dashboard Widget JSON endpoint. Store the HTTPS Widget URL in `~/Library/Application Support/ob-stickynotes-widget-url` with permissions `0600`. The URL is private. By default (**Dashboard quota display → First open sticky note**), only the first open sticky note shows the quota header while additional sticky notes open as plain sticky notes; you can also target a **Specific note** (from plugin settings, a note's context menu, or the command palette), show it on **All sticky notes**, or set it to **Hidden**. The plugin polls at the interval advertised by the Widget (15 minutes by default) while a quota sticky is open, including when the main workspace is in the background, and refreshes on wake. It keeps the display in memory. Quota percentages are bold and use Cockpit Tools colors and provider-specific thresholds based on remaining quota, while Codex continues to display used percentages. Each 5H and 7D percentage has its Widget reset time underneath when available. The DeepSeek balance is bold and uses the standard text color.
 
 On macOS, click the book icon to enter read-only click-through and the pencil to resume editing. The sticky stays above other windows and clicks outside the pencil pass to the window beneath it. You can also run **Sticky Notes for Mac: Exit read-only click-through** from Obsidian's command palette. Click-through is only active for the current session.
 
@@ -21,7 +21,7 @@ npm run build
 
 1. Copy `main.js`, `manifest.json`, and `styles.css` to `<vault>/.obsidian/plugins/ob-stickynotes/`.
 2. Restart Obsidian and enable **Sticky Notes for Mac** in Community plugins. Disable Simple Sticky Notes if it is enabled to avoid duplicate commands.
-3. In the plugin settings, choose a folder for new notes. To open an existing file, use **Open as sticky note** from its context menu.
+3. In the plugin settings, choose a folder for new notes. Clicking **New sticky note** in the ribbon or running **Create note** always creates a new note file in that folder even when another sticky or note is active. To open an existing file, use **Open as sticky note** from its context menu.
 
 The two editions use separate plugin IDs. Markdown notes remain in their existing vault folders.
 

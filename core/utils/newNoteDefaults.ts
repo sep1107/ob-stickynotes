@@ -12,6 +12,28 @@ export function getDefaultColorForNewNote(
 	return colors[noteIndex % colors.length];
 }
 
+const MAX_CASCADE_SLOTS = 8;
+
 export function getCascadeOffset(noteIndex: number, step = 36): { x: number; y: number } {
-	return { x: noteIndex * step, y: noteIndex * step };
+	const slot = ((noteIndex % MAX_CASCADE_SLOTS) + MAX_CASCADE_SLOTS) % MAX_CASCADE_SLOTS;
+	return { x: slot * step, y: slot * step };
+}
+
+export function buildNewStickyNotePath(
+	folder: string,
+	now: Date,
+	exists: (path: string) => boolean,
+): string {
+	const datePart = now.toDateString();
+	const timePart = now.toTimeString().split(" ")[0].replace(/:/g, "'");
+	const baseName = `${datePart} ${timePart}`;
+	const cleanFolder = folder.trim().replace(/^\/+|\/+$/g, "");
+	const prefix = cleanFolder ? `${cleanFolder}/${baseName}` : baseName;
+	let candidate = `${prefix}.md`;
+	let suffix = 2;
+	while (exists(candidate)) {
+		candidate = `${prefix} ${suffix}.md`;
+		suffix++;
+	}
+	return candidate;
 }

@@ -96,7 +96,6 @@ export class StickyNoteLeaf {
 		this.id = StickyNoteLeaf.stickyNoteId;
 		StickyNoteLeaf.stickyNoteId++;
 		StickyNoteLeaf.leafsList.set(this.title, this);
-		void this.settingService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 	}
 
 	get title() {
@@ -837,12 +836,31 @@ export class StickyNoteLeaf {
 		setTooltip(editButton, hint);
 	}
 
-	private closeStickyNote() {
+	refreshHeaderForFile() {
+		this.refreshNoteTitle();
+	}
+
+	cleanupOnClose() {
 		this.exitReadOnlyPassThrough();
+		this.colorPicker?.hide();
 		this.titleObserver?.disconnect();
 		this.titleObserver = undefined;
+		this.appearanceObserver?.disconnect();
+		this.appearanceObserver = undefined;
 		this.stopIntrusionWatch?.();
 		this.stopIntrusionWatch = undefined;
+		if (this.boundsSaveTimer) {
+			window.clearTimeout(this.boundsSaveTimer);
+			this.boundsSaveTimer = undefined;
+		}
+		if (this.appearanceRefreshTimer) {
+			window.clearTimeout(this.appearanceRefreshTimer);
+			this.appearanceRefreshTimer = undefined;
+		}
+	}
+
+	private closeStickyNote() {
+		this.cleanupOnClose();
 		StickyNoteLeaf.leafsList.delete(this.title);
 		void this.settingService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 		this.leaf.detach();
