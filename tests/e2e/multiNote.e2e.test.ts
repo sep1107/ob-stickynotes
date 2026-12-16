@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from "../../core/interfaces/PluginSettingsInterface"
 import { selectQuotaNoteKeys } from "../../core/services/DashboardQuota";
 import {
 	buildNewStickyNotePath,
+	formatStickyNoteDate,
 	getCascadeOffset,
 	getDefaultColorForNewNote,
 } from "../../core/utils/newNoteDefaults";
@@ -25,34 +26,43 @@ describe("e2e: multiple sticky notes", () => {
 		expect(getCascadeOffset(2)).toEqual({ x: 72, y: 72 });
 	});
 
-	it("creates distinct file paths when clicking New sticky note repeatedly", () => {
-		const fixedDate = new Date(2026, 11, 15, 22, 30, 5);
+	it("names new sticky notes YYYY-MM-DD in local time and appends 2, 3 on the same day", () => {
+		const earlyLocalDate = new Date(2026, 11, 16, 0, 15, 5);
+		expect(formatStickyNoteDate(earlyLocalDate)).toBe("2026-12-16");
+
 		const existing = new Set<string>();
 
 		const first = buildNewStickyNotePath(
 			"/00.收集箱Inbox/06.便签StickyNotes/",
-			fixedDate,
+			earlyLocalDate,
 			(candidate) => existing.has(candidate),
 		);
 		existing.add(first);
 
 		const second = buildNewStickyNotePath(
 			"/00.收集箱Inbox/06.便签StickyNotes/",
-			fixedDate,
+			earlyLocalDate,
 			(candidate) => existing.has(candidate),
 		);
 		existing.add(second);
 
+		const third = buildNewStickyNotePath(
+			"/00.收集箱Inbox/06.便签StickyNotes/",
+			earlyLocalDate,
+			(candidate) => existing.has(candidate),
+		);
+		existing.add(third);
+
 		const rootNote = buildNewStickyNotePath(
 			"   ",
-			fixedDate,
+			earlyLocalDate,
 			(candidate) => existing.has(candidate),
 		);
 
-		expect(first).toMatch(/^00\.收集箱Inbox\/06\.便签StickyNotes\/.+22'30'05\.md$/);
-		expect(second).toMatch(/^00\.收集箱Inbox\/06\.便签StickyNotes\/.+22'30'05 2\.md$/);
-		expect(first).not.toBe(second);
-		expect(rootNote).not.toContain("/");
+		expect(first).toBe("00.收集箱Inbox/06.便签StickyNotes/2026-12-16.md");
+		expect(second).toBe("00.收集箱Inbox/06.便签StickyNotes/2026-12-16 2.md");
+		expect(third).toBe("00.收集箱Inbox/06.便签StickyNotes/2026-12-16 3.md");
+		expect(rootNote).toBe("2026-12-16.md");
 	});
 
 	it("creates a fresh file before openStickyNotePopup so active notes do not block a 2nd sticky", () => {

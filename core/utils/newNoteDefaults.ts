@@ -19,14 +19,19 @@ export function getCascadeOffset(noteIndex: number, step = 36): { x: number; y: 
 	return { x: slot * step, y: slot * step };
 }
 
+export function formatStickyNoteDate(now: Date): string {
+	const year = now.getFullYear();
+	const month = String(now.getMonth() + 1).padStart(2, "0");
+	const day = String(now.getDate()).padStart(2, "0");
+	return `${year}-${month}-${day}`;
+}
+
 export function buildNewStickyNotePath(
 	folder: string,
 	now: Date,
 	exists: (path: string) => boolean,
 ): string {
-	const datePart = now.toDateString();
-	const timePart = now.toTimeString().split(" ")[0].replace(/:/g, "'");
-	const baseName = `${datePart} ${timePart}`;
+	const baseName = formatStickyNoteDate(now);
 	const cleanFolder = folder.trim().replace(/^\/+|\/+$/g, "");
 	const prefix = cleanFolder ? `${cleanFolder}/${baseName}` : baseName;
 	let candidate = `${prefix}.md`;

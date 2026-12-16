@@ -21,7 +21,7 @@ npm run build
 
 1. Copy `main.js`, `manifest.json`, and `styles.css` to `<vault>/.obsidian/plugins/ob-stickynotes/`.
 2. Restart Obsidian and enable **Sticky Notes for Mac** in Community plugins. Disable Simple Sticky Notes if it is enabled to avoid duplicate commands.
-3. In the plugin settings, choose a folder for new notes. Clicking **New sticky note** in the ribbon or running **Create note** always creates a new note file in that folder even when another sticky or note is active. To open an existing file, use **Open as sticky note** from its context menu.
+3. In the plugin settings, choose a folder for new notes. Clicking **New sticky note** in the ribbon or running **Create note** creates a new note named after the local date (`YYYY-MM-DD.md`, followed by `YYYY-MM-DD 2.md`, `YYYY-MM-DD 3.md` on the same day) even when another sticky or note is active. To open an existing file, use **Open as sticky note** from its context menu.
 
 The two editions use separate plugin IDs. Markdown notes remain in their existing vault folders.
 
