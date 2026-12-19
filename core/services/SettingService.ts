@@ -128,7 +128,7 @@ export class SettingService {
 
 	private clampOpacity(value: number): number {
 		if (Number.isNaN(value)) return DEFAULT_SETTINGS.defaultOpacity;
-		return Math.min(1, Math.max(0.3, value));
+		return Math.min(1, Math.max(0, value));
 	}
 
 	private async saveSettings() {

@@ -59,9 +59,14 @@ describe("e2e: color picker", () => {
 		const slider = document.querySelector(
 			'.sticky-note-color-picker-opacity input[type="range"]',
 		) as HTMLInputElement;
+		expect(slider.max).toBe("100");
 		slider.value = "25";
 		slider.dispatchEvent(new Event("input", { bubbles: true }));
 		expect(changes.some((change) => change.opacity === 0.75)).toBe(true);
+
+		slider.value = "100";
+		slider.dispatchEvent(new Event("input", { bubbles: true }));
+		expect(changes.some((change) => change.opacity === 0)).toBe(true);
 	});
 
 	it("repositions when window resizes while open", () => {
@@ -110,7 +115,20 @@ describe("e2e: color picker", () => {
 		expect(pickerSource).toMatch(/positionPanel/);
 		expect(pickerSource).toMatch(/getPaletteBudget/);
 		expect(pickerSource).toMatch(/limitPaletteItems/);
+		expect(pickerSource).toMatch(/max: "100"/);
 		expect(pickerSource).not.toMatch(/overlayWindow/);
+
+		const leafSource = readFileSync(
+			join(process.cwd(), "core/views/StickyNoteLeaf.ts"),
+			"utf8",
+		);
+		const settingsSource = readFileSync(
+			join(process.cwd(), "core/services/SettingService.ts"),
+			"utf8",
+		);
+		expect(leafSource).toMatch(/Math\.max\(0, newOpacity\)/);
+		expect(leafSource).toMatch(/Math\.max\(0, explicitOpacity\)/);
+		expect(settingsSource).toMatch(/Math\.max\(0, value\)/);
 	});
 
 	it("reduces palette size for narrow sticky notes", async () => {

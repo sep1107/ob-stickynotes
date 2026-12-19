@@ -927,7 +927,7 @@ export class StickyNoteLeaf {
 	}
 
 	private updateOpacity(newOpacity: number, file: TFile | null = null) {
-		this.opacity = Math.min(1, Math.max(0.3, newOpacity));
+		this.opacity = Math.min(1, Math.max(0, newOpacity));
 		this.applyWindowOpacity();
 		void this.settingService.updateWorkspaceNotes(StickyNoteLeaf.leafsList);
 		void this.persistColors(file ?? this.activeFile);
@@ -1035,7 +1035,7 @@ export class StickyNoteLeaf {
 		}
 
 		if (explicitOpacity !== null) {
-			this.opacity = Math.min(1, Math.max(0.3, explicitOpacity));
+			this.opacity = Math.min(1, Math.max(0, explicitOpacity));
 		} else {
 			this.opacity = settings.defaultOpacity;
 		}
@@ -1118,9 +1118,16 @@ export class StickyNoteLeaf {
 
 		if (this.settingService.settings.rememberBgColors && file) {
 			const frontMatter = await this.markdownService.getFrontmatterAsync(file);
-			const savedOpacity = Number(frontMatter[OPACITY_PROPERTY]);
-			if (!Number.isNaN(savedOpacity) && savedOpacity > 0) {
-				currentOpacity = savedOpacity;
+			const rawOpacity = frontMatter[OPACITY_PROPERTY];
+			if (
+				rawOpacity !== undefined &&
+				rawOpacity !== null &&
+				String(rawOpacity).trim() !== ""
+			) {
+				const savedOpacity = Number(rawOpacity);
+				if (!Number.isNaN(savedOpacity) && savedOpacity >= 0) {
+					currentOpacity = savedOpacity;
+				}
 			}
 		}
 

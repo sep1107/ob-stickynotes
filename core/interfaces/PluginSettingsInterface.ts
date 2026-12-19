@@ -37,7 +37,7 @@ export interface IPluginSettings {
 	textColors: ITextColorOption[];
 	/** Default text color for new sticky notes. */
 	defaultTextColor: string;
-	/** Default transparency for new sticky notes (0.3–1). */
+	/** Default background opacity for new sticky notes (0–1). */
 	defaultOpacity: number;
 	newStickyNotePath: string;
 	/** Which sticky note displays the macOS dashboard quota header. */

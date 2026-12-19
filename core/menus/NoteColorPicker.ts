@@ -231,7 +231,7 @@ export class NoteColorPicker {
 			value: String(transparency),
 			attr: {
 				min: "0",
-				max: "70",
+				max: "100",
 				step: "5",
 				"aria-label": "Transparency",
 			},
@@ -240,7 +240,7 @@ export class NoteColorPicker {
 		// Ensure type sticks even if createEl attr timing differs across windows.
 		slider.type = "range";
 		slider.min = "0";
-		slider.max = "70";
+		slider.max = "100";
 		slider.step = "5";
 		slider.value = String(transparency);
 
