@@ -21,7 +21,8 @@ Individual layers:
 |---|---|
 | Open note → auto file, popout, sticky init, DOM wait | scenarios + unit |
 | Startup restore → adopt popout / retry / open new | restore + scenarios |
-| Close note → workspace list cleanup | scenarios |
+| Obsidian quit or Electron before-quit → preserve open notes during window teardown | quit |
+| Close note manually → remove it from the restore list, including the last note | quit + scenarios |
 | Hide Obsidian chrome → all 24 selectors removed | chrome (DOM) |
 | Header → palette, pin, edit/read, close (no minimize) | header + visual |
 | Header → Codex and Antigravity remaining quota, color thresholds and unavailable readings | header |
@@ -31,7 +32,7 @@ Individual layers:
 | Pin + preview default + image open hooks | scenarios |
 | Deploy artifacts → vault byte-parity with build output | deploy |
 
-The suite includes **78 automated checks** (`test:unit` 10 + `test:e2e` 62 + `test:visual` 6).
+The suite includes **81 automated checks** (`test:unit` 10 + `test:e2e` 65 + `test:visual` 6).
 
 ## Limits
 

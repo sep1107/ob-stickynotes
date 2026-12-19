@@ -2,6 +2,8 @@
 
 Floating sticky notes for Obsidian desktop. Open a Markdown file as a pinned window, or create a new note in a folder you choose. Edits save directly to the vault file.
 
+With **Restore open sticky notes** enabled, leave the sticky windows open when you quit Obsidian. They reopen with their saved position, size, colors and transparency. Closing a sticky yourself removes it from the list, even if it is the last one.
+
 This personal edition builds on [Simple Sticky Notes 1.0.7 by rephila](https://github.com/rephila/simple-sticky-notes/tree/1.0.7). The macOS changes include background-only transparency, transparent windows when restoring the workspace, and hiding the LiveSync overlay inside sticky windows. In **Colors**, 0% is opaque and moving right increases transparency up to 70%.
 
 ## Dashboard quota

@@ -62,7 +62,7 @@ export class SettingService {
 	}
 
 	async updateWorkspaceNotes(leafsList: Map<string, StickyNoteLeaf>) {
-		if (this.plugin.isRestoringWorkspace?.()) return;
+		if (!this.plugin.canSaveWorkspace()) return;
 		await this.updateSettings({
 			workspaceNotes: Array.from(leafsList.values())
 				.filter((sn) => !!sn.activeFile?.path)

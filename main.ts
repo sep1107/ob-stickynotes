@@ -9,7 +9,7 @@ import {
 	getLanguage,
 	setTooltip,
 } from "obsidian";
-import { globalShortcut, powerMonitor } from "@electron/remote";
+import { app as electronApp, globalShortcut, powerMonitor } from "@electron/remote";
 import { clearTimeout as clearNodeTimeout, setTimeout as setNodeTimeout } from "timers";
 import { IPluginSettings } from "core/interfaces/PluginSettingsInterface";
 import { type IBackgroundColor } from "core/interfaces/BackgroundColorInterface";
@@ -40,6 +40,7 @@ export default class StickyNotesPlugin extends Plugin {
 	markdownService!: MarkdownService;
 	settingsService!: SettingService;
 	globalSettings!: IPluginSettings;
+	private quitting = false;
 	private restoreInProgress = false;
 	private restorePass = 0;
 	private dashboardQuota: DashboardQuotaRow[] = [];
@@ -78,8 +79,8 @@ export default class StickyNotesPlugin extends Plugin {
 		}, this.quotaRefreshMinutes * 60_000);
 	}
 
-	isRestoringWorkspace(): boolean {
-		return this.restoreInProgress;
+	canSaveWorkspace(): boolean {
+		return !this.restoreInProgress && !this.quitting;
 	}
 
 	private getQuotaTargetKeys(): Set<string> {
@@ -300,6 +301,14 @@ export default class StickyNotesPlugin extends Plugin {
 	}
 
 	private addPopoutClosedListener() {
+		// During app shutdown, window-close events must not erase the restore list.
+		const onQuit = () => { this.quitting = true; };
+		this.registerEvent(this.app.workspace.on("quit", onQuit));
+		if (Platform.isMacOS) {
+			electronApp.on("before-quit", onQuit);
+			this.register(() => electronApp.removeListener("before-quit", onQuit));
+		}
+
 		const closeEvent = this.app.workspace.on(
 			"window-close",
 			(win: WorkspaceWindow, _window: Window) => {
@@ -370,7 +379,7 @@ export default class StickyNotesPlugin extends Plugin {
 	}
 
 	private async restoreStickyNotes(initialDelayMs = 0) {
-		if (!this.settingsService.settings.saveWorkspace) return;
+		if (this.quitting || !this.settingsService.settings.saveWorkspace) return;
 
 		const savedWorkspaceNotes =
 			this.settingsService.settings.workspaceNotes;
