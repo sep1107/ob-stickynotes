@@ -5,23 +5,40 @@ import { formatDashboardQuota } from "../../core/services/DashboardQuota";
 
 describe("e2e: header quota", () => {
 	it("shows remaining quota in both windows for Codex and Antigravity", () => {
+		const codex = { five_hour: { remaining: 100, reset: "12-20 11:30" }, seven_day: { remaining: 0 } };
+		const ag = { five_hour: { used: 0, reset: "12-20 11:30" }, seven_day: { used: 100 } };
 		const rows = formatDashboardQuota([
-			{ source: "codex", name: "S" },
-			{ source: "codex", name: "CODEX C" },
-			{ source: "antigravity", name: "AG Gemini" },
-			{ source: "antigravity", name: "AG 3P" },
-		].map(account => ({
-			...account, five_hour: { used: 0, reset: "12-20 11:30" }, seven_day: { used: 100 },
-		})));
+			{ source: "codex", name: "S", ...codex },
+			{ source: "codex", name: "CODEX C", ...codex },
+			{ source: "antigravity", name: "AG Gemini", ...ag },
+			{ source: "antigravity", name: "AG 3P", ...ag },
+		]);
 		for (const [, short, weekly] of rows.slice(1)) {
 			expect(short).toMatchObject({ period: "5H", percentage: "100%", reset: "12-20 11:30", color: "high" });
 			expect(weekly).toMatchObject({ period: "7D", percentage: "0%", color: "critical" });
 		}
 	});
 
+	it("reads legacy Codex used fields as remaining without inverting them", () => {
+		const rows = formatDashboardQuota([
+			{ source: "codex", name: "S", five_hour: { used: 80 }, seven_day: { used: 35 } },
+		]);
+		expect(rows[1][1]).toMatchObject({ percentage: "80%", color: "high" });
+		expect(rows[1][2]).toMatchObject({ percentage: "35%", color: "low" });
+	});
+
+	it("honors explicit zero and null Codex readings over legacy values", () => {
+		const rows = formatDashboardQuota([{
+			source: "codex", name: "C",
+			five_hour: { remaining: 0, used: 80 }, seven_day: { remaining: null, used: 35 },
+		}]);
+		expect(rows[2][1]).toMatchObject({ percentage: "0%", color: "critical" });
+		expect(rows[2][2]).toEqual({ period: "7D", percentage: "—", reset: "—" });
+	});
+
 	it.each([[80, "high"], [79, "medium"], [40, "medium"], [39, "low"], [10, "low"], [9, "critical"]] as const)(
 		"colors %i%% remaining as %s", (remaining, color) => {
-			const rows = formatDashboardQuota([{ source: "codex", name: "C", five_hour: { used: 100 - remaining } }]);
+			const rows = formatDashboardQuota([{ source: "codex", name: "C", five_hour: { remaining } }]);
 			expect(rows[2][1]).toMatchObject({ percentage: `${remaining}%`, color });
 		},
 	);

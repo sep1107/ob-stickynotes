@@ -25,14 +25,14 @@ Individual layers:
 | Close note manually → remove it from the restore list, including the last note | quit + scenarios |
 | Hide Obsidian chrome → all 24 selectors removed | chrome (DOM) |
 | Header → palette, pin, edit/read, close (no minimize) | header + visual |
-| Header → Codex and Antigravity remaining quota, color thresholds and unavailable readings | header |
+| Header → Codex remaining (current and legacy fields), Antigravity usage conversion, color thresholds and unavailable readings | header |
 | Color picker → background, text, opacity, resize reposition | colorPicker (DOM) |
 | Text colors → table/code/paragraph + preserved links | colors + visual |
 | Selection toolbar → bold/italic/strike/underline/highlight/link/heading | selectionFormat |
 | Pin + preview default + image open hooks | scenarios |
 | Deploy artifacts → vault byte-parity with build output | deploy |
 
-The suite includes **81 automated checks** (`test:unit` 10 + `test:e2e` 65 + `test:visual` 6).
+The suite includes **83 automated checks** (`test:unit` 10 + `test:e2e` 67 + `test:visual` 6).
 
 ## Limits
 

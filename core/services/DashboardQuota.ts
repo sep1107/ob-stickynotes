@@ -5,7 +5,7 @@ import { homedir } from "os";
 import { join } from "path";
 import { QuotaDisplayMode } from "core/enums/quotaDisplayModeEnum";
 
-type Metric = { used?: number | null; reset?: string | null };
+type Metric = { remaining?: number | null; used?: number | null; reset?: string | null };
 type Account = {
 	source?: string;
 	name?: string;
@@ -53,14 +53,15 @@ export function selectQuotaNoteKeys(
 	return new Set([notes[0].key]);
 }
 
-function quotaWindow(period: QuotaWindow["period"], metric?: Metric): QuotaWindow {
+function quotaWindow(period: QuotaWindow["period"], isCodex: boolean, metric?: Metric): QuotaWindow {
 	const reset = typeof metric?.reset === "string" && /^\d{2}-\d{2} \d{2}:\d{2}$/.test(metric.reset) ? metric.reset : "—";
-	const used = metric?.used;
-	if (typeof used !== "number" || !Number.isFinite(used) || used < 0 || used > 100) {
+	// Older Widgets also stored Codex remaining quota under "used".
+	const value = isCodex && metric?.remaining !== undefined ? metric.remaining : metric?.used;
+	if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) {
 		return { period, percentage: "—", reset };
 	}
 
-	const remaining = 100 - used;
+	const remaining = isCodex ? value : 100 - value;
 	return { period, percentage: `${remaining}%`, color: dashboardQuotaColor(remaining), reset };
 }
 
@@ -72,7 +73,8 @@ function dashboardQuotaColor(remaining: number): string {
 }
 
 function quotaRow(label: string, account?: Account): DashboardQuotaRow {
-	return [label, quotaWindow("5H", account?.five_hour), quotaWindow("7D", account?.seven_day)];
+	const isCodex = account?.source === "codex";
+	return [label, quotaWindow("5H", isCodex, account?.five_hour), quotaWindow("7D", isCodex, account?.seven_day)];
 }
 
 export function formatDashboardQuota(accounts: Account[]): DashboardQuotaRow[] {
