@@ -14,7 +14,7 @@ type Account = {
 	seven_day?: Metric;
 };
 
-type QuotaWindow = { period: "5H" | "7D"; percentage: string; reset: string };
+type QuotaWindow = { period: "5H" | "7D"; percentage: string; color?: string; reset: string };
 export type DashboardQuotaRow = [label: string, summary: { balance: string; build: string; web: string }] |
 	[label: string, short: QuotaWindow, weekly: QuotaWindow];
 
@@ -53,49 +53,34 @@ export function selectQuotaNoteKeys(
 	return new Set([notes[0].key]);
 }
 
-function quotaWindow(period: QuotaWindow["period"], percentage: string, metric?: Metric): QuotaWindow {
-	const reset = metric?.reset;
-	return { period, percentage, reset: typeof reset === "string" && /^\d{2}-\d{2} \d{2}:\d{2}$/.test(reset) ? reset : "—" };
-}
-
-function used(metric?: Metric): string {
-	const value = metric?.used;
-	return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100
-		? `${value}%` : "—";
-}
-
-export function dashboardQuotaColor(label: string, displayedPercent: number): string {
-	if (label.startsWith("Codex ")) {
-		const remaining = 100 - displayedPercent;
-		if (remaining >= 80) return "high";
-		if (remaining >= 40) return "medium";
-		if (remaining >= 10) return "low";
-		return "critical";
+function quotaWindow(period: QuotaWindow["period"], metric?: Metric): QuotaWindow {
+	const reset = typeof metric?.reset === "string" && /^\d{2}-\d{2} \d{2}:\d{2}$/.test(metric.reset) ? metric.reset : "—";
+	const used = metric?.used;
+	if (typeof used !== "number" || !Number.isFinite(used) || used < 0 || used > 100) {
+		return { period, percentage: "—", reset };
 	}
 
-	if (displayedPercent >= 70) return "high";
-	if (displayedPercent >= 30) return "medium";
-	return "low";
+	const remaining = 100 - used;
+	return { period, percentage: `${remaining}%`, color: dashboardQuotaColor(remaining), reset };
+}
+
+function dashboardQuotaColor(remaining: number): string {
+	if (remaining >= 80) return "high";
+	if (remaining >= 40) return "medium";
+	if (remaining >= 10) return "low";
+	return "critical";
+}
+
+function quotaRow(label: string, account?: Account): DashboardQuotaRow {
+	return [label, quotaWindow("5H", account?.five_hour), quotaWindow("7D", account?.seven_day)];
 }
 
 export function formatDashboardQuota(accounts: Account[]): DashboardQuotaRow[] {
-	const codex = (label: string): DashboardQuotaRow => {
-		const account = accounts.find(a => a.source === "codex" &&
-			[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? ""));
-		return [`Codex ${label}`,
-			quotaWindow("5H", used(account?.five_hour), account?.five_hour),
-			quotaWindow("7D", used(account?.seven_day), account?.seven_day)];
-	};
+	const codex = (label: string) => quotaRow(`Codex ${label}`, accounts.find(a => a.source === "codex" &&
+		[label, `CODEX ${label}`].includes(a.name?.trim().toUpperCase() ?? "")));
+	const antigravity = (name: string) => quotaRow(name, accounts.find(a => a.source === "antigravity" && a.name === name));
 	const ds = accounts.find(a => a.source === "deepseek")?.summary?.replace(/^Balance\s*/i, "").trim();
 	const balance = ds && /^[¥￥$€]?\s*[\d,.]+(?:\s*(?:CNY|USD|EUR|元))?$/i.test(ds) ? ds : "—";
-	const remaining = (metric?: Metric) =>
-		typeof metric?.used === "number" ? used({ used: 100 - metric.used }) : "—";
-	const antigravity = (name: string): DashboardQuotaRow => {
-		const row = accounts.find(a => a.source === "antigravity" && a.name === name);
-		return [name,
-			quotaWindow("5H", remaining(row?.five_hour), row?.five_hour),
-			quotaWindow("7D", remaining(row?.seven_day), row?.seven_day)];
-	};
 	const grok = accounts.find(a => a.source === "grok2api")?.summary;
 	const pools = typeof grok === "string" ? /^Build (\d+\/\d+) · Web (\d+\/\d+)$/.exec(grok) : null;
 	return [

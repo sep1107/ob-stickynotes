@@ -1,4 +1,4 @@
-import { DashboardQuotaRow, dashboardQuotaColor } from "core/services/DashboardQuota";
+import { type DashboardQuotaRow } from "core/services/DashboardQuota";
 import {
 	getLanguage,
 	ItemView,
@@ -621,15 +621,13 @@ export class StickyNoteLeaf {
 
 			const row = panel.createDiv({ cls: "sticky-quota-codex" });
 			const name = row.createSpan({ text: label });
-			if (label === "AG Gemini" || label === "AG 3P") {
-				name.setAttribute("aria-label", label === "AG Gemini"
-					? "Antigravity Gemini remaining" : "Antigravity third-party models remaining");
-			}
+			const fullName = label === "AG Gemini" ? "Antigravity Gemini"
+				: label === "AG 3P" ? "Antigravity third-party models" : label;
+			name.setAttribute("aria-label", `${fullName} remaining`);
 			for (const metric of [values[1], values[2]]) {
 				const cell = row.createSpan();
 				cell.appendText(`${metric.period} `);
-				const cls = metric.percentage === "—" ? undefined
-					: `sticky-quota-${dashboardQuotaColor(label, Number(metric.percentage.slice(0, -1)))}`;
+				const cls = metric.color ? `sticky-quota-${metric.color}` : undefined;
 				cell.createSpan({ cls, text: metric.percentage });
 				cell.createSpan({
 					cls: "sticky-quota-reset",
